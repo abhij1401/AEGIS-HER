@@ -1,0 +1,25 @@
+# AEGIS-HER Dependencies
+# Part A: Software-Only Surveillance & Evidence Vault
+# Group 18, CSE(AI) SEDA | Guide: Prof. Pallavi Khalde
+
+# Core Computer Vision & Media Analytics
+opencv-python>=4.8.0
+mediapipe>=0.10.9
+torch>=2.0.0
+torchaudio>=2.0.0
+onnxruntime>=1.16.0
+
+# Security & Cryptography
+cryptography>=41.0.0
+pycryptodome>=3.19.0
+
+# Edge Pub/Sub & Web Dashboard
+nats-py>=2.6.0
+litestar>=2.5.0
+uvicorn>=0.27.0
+aiohttp>=3.9.0
+requests>=2.31.0
+
+# Note: The system features built-in pure-Python fallback implementations
+# for all cryptographic and signal processing functions, allowing instant
+# offline execution on any standard Python 3.10+ installation.

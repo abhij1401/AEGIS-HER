@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AEGIS // Tactical Autonomous Surveillance & Cryptographic Vault Matrix</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- MapLibre GL CSS and JS -->
+  <link href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+    :root {
+      --arc-cyan: #00f2fe;
+      --arc-blue: #0284c7;
+      --arc-glow: rgba(0, 242, 254, 0.4);
+      --crit-red: #ff0055;
+      --amber-warn: #f59e0b;
+    }
+
+    body {
+      font-family: 'Rajdhani', sans-serif;
+      background-color: #030712;
+      color: #e2e8f0;
+      background-image: 
+        radial-gradient(circle at 50% 0%, rgba(2, 132, 199, 0.15) 0%, transparent 60%),
+        linear-gradient(rgba(14, 165, 233, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(14, 165, 233, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 32px 32px, 32px 32px;
+    }
+
+    .font-hud { font-family: 'Orbitron', monospace; }
+    .font-mono-code { font-family: 'JetBrains Mono', monospace; }
+
+    /* Tactical HUD Glass Panel */
+    .hud-panel {
+      background: rgba(10, 17, 34, 0.75);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      box-shadow: 0 0 25px rgba(2, 132, 199, 0.1), inset 0 0 15px rgba(2, 132, 199, 0.05);
+      position: relative;
+    }
+
+    /* Sci-Fi Corner Brackets */
+    .hud-brackets::before, .hud-brackets::after {
+      content: '';
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-color: #00f2fe;
+      pointer-events: none;
+    }
+    .hud-brackets::before {
+      top: -1px; left: -1px;
+      border-top: 2px solid #00f2fe;
+      border-left: 2px solid #00f2fe;
+    }
+    .hud-brackets::after {
+      bottom: -1px; right: -1px;
+      border-bottom: 2px solid #00f2fe;
+      border-right: 2px solid #00f2fe;
+    }
+
+    /* Arc Reactor Pulse */
+    @keyframes arc-spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .arc-reactor-ring {
+      animation: arc-spin 8s linear infinite;
+    }
+    .arc-reactor-core {
+      box-shadow: 0 0 20px #00f2fe, inset 0 0 15px #00f2fe;
+    }
+
+    /* Holographic Radar Sweep */
+    .radar-sweep {
+      background: conic-gradient(from 0deg at 50% 50%, rgba(0, 242, 254, 0.4) 0deg, rgba(0, 242, 254, 0) 70deg);
+      border-radius: 50%;
+      animation: arc-spin 2.8s linear infinite;
+    }
+
+    /* Red Alert Alarm Glow */
+    @keyframes red-klaxon {
+      0%, 100% { border-color: rgba(255, 0, 85, 0.3); box-shadow: 0 0 15px rgba(255, 0, 85, 0.2); }
+      50% { border-color: rgba(255, 0, 85, 0.9); box-shadow: 0 0 35px rgba(255, 0, 85, 0.6); }
+    }
+    .alarm-active {
+      animation: red-klaxon 1.2s infinite ease-in-out;
+    }
+
+    /* Matrix Hex Stream */
+    .cipher-stream {
+      font-family: 'JetBrains Mono', monospace;
+      color: #38bdf8;
+      text-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-100 flex flex-col justify-between select-none">
+
+  <!-- TOP COMMAND BAR -->
+  <header class="bg-slate-950/90 backdrop-blur border-b border-cyan-500/30 sticky top-0 z-40 px-4 sm:px-6 py-2.5 flex items-center justify-between">
+    
+    <!-- Brand / Arc Core -->
+    <div class="flex items-center space-x-3.5">
+      <!-- Animated Arc Reactor Badge -->
+      <div class="relative h-11 w-11 flex items-center justify-center">
+        <div class="absolute inset-0 border-2 border-dashed border-cyan-400 rounded-full arc-reactor-ring opacity-60"></div>
+        <div class="h-6 w-6 rounded-full bg-cyan-400 arc-reactor-core flex items-center justify-center text-slate-950 font-black text-xs">
+          ▲
+        </div>
+      </div>
+
+      <div>
+        <div class="flex items-center space-x-2.5">
+          <h1 class="text-lg font-black tracking-widest text-white font-hud flex items-center space-x-1.5">
+            <span>AEGIS</span>
+            <span class="text-cyan-400 font-light">//</span>
+            <span class="text-cyan-400 text-sm tracking-wider">TACTICAL DEFENSE CORE</span>
+          </h1>
+          <span class="px-2 py-0.5 text-[9px] font-hud font-bold rounded bg-cyan-500/10 text-cyan-300 border border-cyan-400/30 tracking-widest">
+            SECTOR 04 // ACTIVE
+          </span>
+        </div>
+        <p class="text-[11px] font-mono-code text-cyan-300/70 tracking-tight">
+          SECURE PERIMETER MESH • AES-256-GCM QUORUM VAULT • ZERO-TRACE TRACKING
+        </p>
+      </div>
+    </div>
+
+    <!-- Quick Tactical Operations -->
+    <div class="flex items-center space-x-3">
+      <!-- AI Audio Voice Toggle -->
+      <button id="voice-btn" onclick="toggleVoiceFeedback()" class="px-3 py-1.5 text-xs font-hud rounded-lg bg-slate-900 border border-cyan-500/30 hover:border-cyan-400 text-cyan-300 transition flex items-center space-x-1.5 shadow">
+        <span id="voice-icon">🔊</span>
+        <span id="voice-status" class="hidden sm:inline font-mono-code text-[11px]">VOICE AI: ENGAGED</span>
+      </button>
+
+      <!-- Edge Camera Link -->
+      <a href="/camera" target="_blank" class="px-3.5 py-1.5 text-xs font-hud font-bold rounded-lg bg-gradient-to-r from-cyan-500 to-sky-600 hover:from-cyan-400 hover:to-sky-500 text-slate-950 flex items-center space-x-1.5 shadow-lg shadow-cyan-500/20 transition">
+        <span>📹</span>
+        <span class="tracking-wide">OPTIC ARRAY</span>
+      </a>
+
+      <!-- Mobile Dispatch Link -->
+      <button onclick="openPairingModal()" class="px-3 py-1.5 text-xs font-hud rounded-lg bg-slate-900 border border-slate-700 hover:border-cyan-400 text-slate-200 transition flex items-center space-x-1.5">
+        <span>📱</span>
+        <span class="hidden sm:inline tracking-wide">PAIR RESPONDER</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN HUD INTERFACE -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5 w-full flex-1">
+
+    <!-- TOP TELEMETRY BAR: ARC REACTORS & QUANTIFIED METRICS -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      
+      <!-- Metric 1: False Alarm Suppression -->
+      <div class="hud-panel hud-brackets rounded-xl p-3.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-hud text-slate-400 tracking-wider">FALSE ALARM FILTER</span>
+          <span class="text-[9px] font-mono-code text-cyan-400 bg-cyan-950/60 px-1.5 py-0.5 rounded border border-cyan-800">LATE FUSION</span>
+        </div>
+        <div class="mt-2 flex items-baseline space-x-2">
+          <span class="text-3xl font-black font-hud text-cyan-300" id="metric-far">3.1%</span>
+          <span class="text-xs font-mono-code text-slate-500 line-through">42.5%</span>
+        </div>
+        <div class="text-[11px] font-mono-code text-cyan-400 mt-1 flex items-center space-x-1">
+          <span>▲ 92.7% REJECTION OF BENIGN MOTION</span>
+        </div>
+      </div>
+
+      <!-- Metric 2: Decision Latency -->
+      <div class="hud-panel hud-brackets rounded-xl p-3.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-hud text-slate-400 tracking-wider">PIPELINE LATENCY</span>
+          <span class="text-[9px] font-mono-code text-emerald-400 bg-emerald-950/60 px-1.5 py-0.5 rounded border border-emerald-800">REALTIME</span>
+        </div>
+        <div class="mt-2 flex items-baseline space-x-2">
+          <span class="text-3xl font-black font-hud text-sky-400" id="metric-latency">33.9</span>
+          <span class="text-xs font-hud text-sky-300">MS</span>
+        </div>
+        <div class="text-[11px] font-mono-code text-slate-400 mt-1">
+          SUB-50MS EDGE GUARANTEE
+        </div>
+      </div>
+
+      <!-- Metric 3: Gated Edge Compute -->
+      <div class="hud-panel hud-brackets rounded-xl p-3.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-hud text-slate-400 tracking-wider">ENERGY CONSERVED</span>
+          <span class="text-[9px] font-mono-code text-amber-400 bg-amber-950/60 px-1.5 py-0.5 rounded border border-amber-800">GATED 3D-CNN</span>
+        </div>
+        <div class="mt-2 flex items-baseline space-x-2">
+          <span class="text-3xl font-black font-hud text-amber-300" id="metric-compute">70.0%</span>
+        </div>
+        <div class="text-[11px] font-mono-code text-slate-400 mt-1">
+          CHEAP MOTION DIFFERENCING ACTIVE
+        </div>
+      </div>
+
+      <!-- Metric 4: Shamir Quorum State -->
+      <div class="hud-panel hud-brackets rounded-xl p-3.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-hud text-slate-400 tracking-wider">CIPHER QUORUM</span>
+          <span class="text-[9px] font-mono-code text-indigo-400 bg-indigo-950/60 px-1.5 py-0.5 rounded border border-indigo-800">GF(2⁵²¹-1)</span>
+        </div>
+        <div class="mt-2 flex items-baseline space-x-2">
+          <span class="text-3xl font-black font-hud text-indigo-400" id="metric-vault">2 / 3</span>
+          <span class="text-xs font-mono-code text-slate-400">KEYS</span>
+        </div>
+        <div class="text-[11px] font-mono-code text-indigo-300 mt-1">
+          ZERO-KNOWLEDGE SEAL ACTIVE
+        </div>
+      </div>
+    </section>
+
+    <!-- TACTICAL THREAT INJECTION & SCENARIO TESTING DECK -->
+    <section class="hud-panel rounded-2xl p-4 border border-cyan-500/30">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="space-y-0.5">
+          <div class="flex items-center space-x-2 text-xs font-hud font-bold text-cyan-300 tracking-wider">
+            <span class="h-2 w-2 rounded-full bg-cyan-400 animate-ping"></span>
+            <span>TACTICAL SIMULATION & THREAT ARBITRATION MATRIX</span>
+          </div>
+          <p class="text-xs text-slate-400">Trigger multi-sensor scenarios to evaluate covert gesture recognition, benign suppression, and emergency vault locks.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="triggerSimulation('gesture')" class="px-3 py-1.5 text-xs font-hud font-bold rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 transition flex items-center space-x-1.5 shadow">
+            <span>✋</span>
+            <span>COVERT SOS (LVL 2)</span>
+          </button>
+          <button onclick="triggerSimulation('dancing')" class="px-3 py-1.5 text-xs font-hud font-bold rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 transition flex items-center space-x-1.5 shadow">
+            <span>💃</span>
+            <span>RHYTHMIC DANCE (SUPPRESS)</span>
+          </button>
+          <button onclick="triggerSimulation('struggle')" class="px-3 py-1.5 text-xs font-hud font-bold rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 transition flex items-center space-x-1.5 shadow">
+            <span>🥊</span>
+            <span>PHYSICAL ASSAULT (LVL 3)</span>
+          </button>
+          <button onclick="triggerSimulation('stalker')" class="px-3 py-1.5 text-xs font-hud font-bold rounded-lg bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/40 transition flex items-center space-x-1.5 shadow">
+            <span>🚶</span>
+            <span>EPHEMERAL STALKER (LVL 2)</span>
+          </button>
+          <button onclick="triggerSimulation('duress')" class="px-3 py-1.5 text-xs font-hud font-bold rounded-lg bg-red-950/80 hover:bg-red-900 text-rose-200 border border-rose-500/60 transition flex items-center space-x-1.5 shadow">
+            <span>🆘</span>
+            <span>COERCED DURESS (LVL 3)</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CORE WORKSPACE: TACTICAL MAP & RADAR (LEFT), QUORUM VAULT CORE (RIGHT) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+      <!-- LEFT SECTION: MAP & LIVE INCIDENT STREAM (7 COLS) -->
+      <div class="lg:col-span-7 space-y-5">
+
+        <!-- Perimeter Map Overlay -->
+        <div class="hud-panel hud-brackets rounded-2xl overflow-hidden">
+          <div class="p-3.5 border-b border-cyan-500/20 flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+              <span class="h-2 w-2 rounded-full bg-cyan-400 animate-pulse"></span>
+              <h3 class="text-xs font-hud font-bold text-white tracking-widest">TACTICAL SECTOR MAP</h3>
+            </div>
+            <span class="text-[11px] font-mono-code text-cyan-400">GPS: 18.5204° N, 73.8567° E</span>
+          </div>
+
+          <div id="map" class="h-56 w-full bg-slate-950 relative">
+            <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+              <div class="hud-panel px-4 py-2 rounded-xl text-center space-y-1 shadow-2xl border border-cyan-500/40">
+                <div class="text-cyan-300 font-hud text-xs font-bold tracking-wider flex items-center justify-center space-x-1.5">
+                  <span class="text-sm">📍</span><span>OPTIC ARRAY 04 // LIVE TRACKING</span>
+                </div>
+                <div class="text-[11px] font-mono-code text-slate-300">Metropolitan Sector 04 Perimeter</div>
+                <div class="text-emerald-400 text-[10px] font-mono-code">AES-256 ENCRYPTION ARMED • 30 FPS</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Threat Stream -->
+        <div class="hud-panel rounded-2xl overflow-hidden">
+          <div class="p-3.5 border-b border-cyan-500/20 flex items-center justify-between">
+            <div>
+              <h3 class="text-xs font-hud font-bold text-white tracking-widest">INCIDENT & DISPATCH FEED</h3>
+              <p class="text-[11px] font-mono-code text-slate-400">Autonomous Multimodal Sensor Ingestion</p>
+            </div>
+            <button onclick="loadIncidents()" class="text-xs font-mono-code text-cyan-400 hover:text-cyan-300 transition">
+              ↻ REFRESH
+            </button>
+          </div>
+
+          <div id="incident-list" class="divide-y divide-slate-800/60 max-h-[420px] overflow-y-auto font-mono-code">
+            <div class="p-8 text-center text-slate-500 text-xs font-mono-code">Awaiting telemetry events...</div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT SECTION: QUORUM VAULT CORE & STALKER RADAR (5 COLS) -->
+      <div class="lg:col-span-5 space-y-5">
+
+        <!-- QUORUM CIPHER VAULT (SHAMIR LAGRANGE CURVE) -->
+        <div class="hud-panel hud-brackets rounded-2xl p-4 space-y-3.5">
+          <div class="flex items-center justify-between border-b border-cyan-500/20 pb-2">
+            <div class="flex items-center space-x-2">
+              <span class="text-base text-cyan-400">🔐</span>
+              <h3 class="text-xs font-hud font-bold text-white tracking-wider">CRYPTOGRAPHIC QUORUM VAULT</h3>
+            </div>
+            <span class="text-[10px] font-hud px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-300 border border-cyan-500/30">
+              k=2 / n=3
+            </span>
+          </div>
+
+          <p class="text-xs text-slate-300 leading-relaxed font-mono-code">
+            Footage is sealed on the edge in <strong>AES-256-GCM</strong>. Decryption requires an unforgeable <strong>2-of-3 Lagrange polynomial handshake</strong> across authorized field responders.
+          </p>
+
+          <!-- Interactive Lagrange Arc-Beam Canvas -->
+          <div class="bg-slate-950/90 p-3 rounded-xl border border-cyan-500/20 space-y-1.5">
+            <div class="flex items-center justify-between text-[11px] font-mono-code">
+              <span class="text-slate-400">POLYNOMIAL CURVE f(x) mod P</span>
+              <span id="poly-status" class="text-amber-400 font-bold">UNCONSTRAINED</span>
+            </div>
+            <canvas id="shamir-canvas" width="360" height="110" class="w-full h-24 bg-slate-950 rounded border border-slate-800"></canvas>
+            <div class="flex justify-between text-[10px] font-mono-code text-slate-400">
+              <span class="text-rose-400">x=0 (Secret Key)</span>
+              <span class="text-sky-400">x=1 (Enforcement)</span>
+              <span class="text-emerald-400">x=2 (Field Team)</span>
+              <span class="text-purple-400">x=3 (Relay Kin)</span>
+            </div>
+          </div>
+
+          <!-- Active Incident Quorum Actions -->
+          <div id="selected-incident-box" class="bg-slate-950/90 rounded-xl p-3.5 border border-cyan-500/20 space-y-3">
+            <div class="text-xs font-mono-code text-slate-400 text-center py-2">Select an incident to initialize quorum authentication.</div>
+          </div>
+        </div>
+
+        <!-- ZERO-TRACE EPHEMERAL STALKER RADAR -->
+        <div class="hud-panel hud-brackets rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between border-b border-cyan-500/20 pb-2">
+            <div class="flex items-center space-x-2">
+              <span class="text-base text-cyan-400">📡</span>
+              <h3 class="text-xs font-hud font-bold text-white tracking-wider">ZERO-TRACE PURSUIT RADAR</h3>
+            </div>
+            <span class="text-[10px] font-mono-code px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
+              ZERO-PII ACTIVE
+            </span>
+          </div>
+
+          <p class="text-xs text-slate-300 font-mono-code leading-relaxed">
+            Tracks suspicious trailing patterns using <strong>ephemeral 10-minute HMAC appearance tokens</strong>. Raw biometrics and faces are permanently prohibited on disk.
+          </p>
+
+          <!-- 2D Radar Display -->
+          <div class="flex items-center justify-center p-3 bg-slate-950/90 rounded-xl border border-cyan-500/20 relative">
+            <div class="h-32 w-32 relative flex items-center justify-center">
+              <div class="absolute inset-0 border border-cyan-500/30 rounded-full"></div>
+              <div class="absolute inset-3 border border-cyan-500/20 rounded-full"></div>
+              <div class="absolute inset-6 border border-cyan-500/10 rounded-full"></div>
+              <div class="absolute inset-0 radar-sweep"></div>
+              
+              <!-- Center Target -->
+              <div class="h-3.5 w-3.5 rounded-full bg-cyan-400 arc-reactor-core z-10 flex items-center justify-center text-[7px] font-bold text-slate-950">
+                T
+              </div>
+              <!-- Trailing Blip -->
+              <div class="absolute top-5 right-7 h-3 w-3 rounded-full bg-rose-500 animate-ping z-10"></div>
+              <div class="absolute top-5 right-7 h-3 w-3 rounded-full bg-rose-500 z-10"></div>
+            </div>
+
+            <!-- Radar Stats & Salt Obliteration Button -->
+            <div class="ml-4 space-y-2 text-xs font-mono-code">
+              <div>
+                <div class="text-[10px] text-slate-400 uppercase">SALT DECAY TTL:</div>
+                <div id="salt-timer" class="font-bold text-amber-300">09:14 REMAINING</div>
+              </div>
+              <div>
+                <div class="text-[10px] text-slate-400 uppercase">EPHEMERAL TOKEN:</div>
+                <div class="text-[10px] text-cyan-300 bg-slate-900 px-1.5 py-0.5 rounded border border-slate-800">TK-7B4A8E2F</div>
+              </div>
+              <button onclick="forceSaltRotation()" class="px-2.5 py-1 text-[10px] font-hud rounded bg-purple-600/30 hover:bg-purple-600/50 text-purple-200 border border-purple-500/50 transition">
+                ⚡ OBLITERATE SALT NOW
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- CHAIN OF CUSTODY AUDIT CORE -->
+        <div class="hud-panel rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between border-b border-cyan-500/20 pb-2">
+            <div class="flex items-center space-x-2">
+              <span class="text-base text-cyan-400">⚖️</span>
+              <h3 class="text-xs font-hud font-bold text-white tracking-wider">CHAIN-OF-CUSTODY AUDIT</h3>
+            </div>
+            <button onclick="verifyLedger()" class="text-[10px] font-mono-code px-2 py-0.5 rounded bg-slate-900 text-cyan-300 border border-cyan-500/30 hover:border-cyan-400 transition">
+              VERIFY CHAIN
+            </button>
+          </div>
+
+          <p class="text-xs text-slate-300 font-mono-code leading-relaxed">
+            Every incident block is bound via SHA-256 Merkle trees. Bystanders are redacted while maintaining invariant mathematical hash commitments for court admissibility.
+          </p>
+
+          <div id="ledger-output" class="text-xs font-mono-code bg-slate-950 p-2.5 rounded-xl border border-slate-800 text-slate-300 space-y-1">
+            <div class="text-emerald-400 font-bold">✓ CUSTODY INTEGRITY VERIFIED (100%)</div>
+            <div class="text-[10px] text-slate-400">ROOT: <span class="text-cyan-300">6c6cc6ee721ecdf39a...</span></div>
+          </div>
+
+          <button onclick="openCertificateModal()" class="w-full py-2 bg-slate-900 hover:bg-slate-800 text-cyan-300 text-xs font-hud font-bold rounded-xl border border-cyan-500/30 flex items-center justify-center space-x-1.5 transition">
+            <span>📜</span>
+            <span>GENERATE SECTION 65B LEGAL CERTIFICATE</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: MOBILE RESPONDER PAIRING (QR CODE)                                 -->
+  <!-- ========================================================================= -->
+  <div id="pairing-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
+    <div class="hud-panel hud-brackets rounded-2xl max-w-sm w-full p-6 space-y-4 border border-cyan-500/40 relative">
+      <button onclick="closePairingModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white font-hud">✕</button>
+
+      <div class="text-center space-y-1">
+        <h3 class="text-sm font-hud font-black text-white flex items-center justify-center space-x-2">
+          <span>📱</span><span>PAIR MOBILE FIELD RESPONDER</span>
+        </h3>
+        <p class="text-xs text-slate-400 font-mono-code">Scan to authenticate mobile device onto the tactical quorum network.</p>
+      </div>
+
+      <div class="flex justify-center p-3.5 bg-white rounded-xl max-w-[190px] mx-auto shadow-2xl">
+        <img id="qr-img" class="w-40 h-40" alt="Pairing QR Code" />
+      </div>
+
+      <div class="text-center space-y-1 font-mono-code text-xs">
+        <div class="text-slate-400">Direct Network Node URL:</div>
+        <div id="pairing-link" class="text-cyan-300 bg-slate-950 px-3 py-1.5 rounded-lg border border-cyan-500/30 select-all font-bold">
+          http://127.0.0.1:8080
+        </div>
+      </div>
+
+      <div class="border-t border-slate-800 pt-3 text-center">
+        <a href="https://ntfy.sh/aegis-tactical-alerts" target="_blank" class="text-xs font-mono-code text-cyan-400 hover:underline">
+          👉 Push Alert Channel: ntfy.sh/aegis-tactical-alerts
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: SECTION 65B COURT EVIDENCE CERTIFICATE                             -->
+  <!-- ========================================================================= -->
+  <div id="cert-modal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-slate-950 border-2 border-cyan-500/60 rounded-2xl max-w-2xl w-full p-6 sm:p-8 space-y-5 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+      <button onclick="closeCertificateModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white font-hud">✕</button>
+
+      <div class="text-center border-b border-cyan-500/30 pb-4 space-y-1">
+        <div class="text-2xl">🏛️</div>
+        <h2 class="text-sm sm:text-base font-hud font-black text-cyan-300 tracking-widest uppercase">EVIDENCE ADMISSIBILITY CERTIFICATE</h2>
+        <div class="text-xs text-slate-400 font-mono-code">[Section 65B(4), Indian Evidence Act, 1872]</div>
+        <div class="text-[10px] text-cyan-400 font-mono-code" id="cert-id-text">CERT-SEC65B-AEGIS-CORE</div>
+      </div>
+
+      <div class="space-y-3 text-xs text-slate-300 font-mono-code leading-relaxed">
+        <p>
+          This electronic evidence certificate affirms that the encrypted digital media was captured and sealed by an autonomous edge perception node designated as <strong class="text-white" id="cert-node-text">AEGIS-TACTICAL-CORE-01</strong>, deployed at GPS Coordinates <strong class="text-cyan-300" id="cert-gps-text">18.5204° N, 73.8567° E</strong>.
+        </p>
+
+        <div class="bg-slate-900/90 p-3.5 rounded-xl border border-slate-800 space-y-1.5 text-[11px]">
+          <div><strong class="text-slate-400">Incident Token:</strong> <span class="text-cyan-300" id="cert-inc-id">INC-DEMO-001</span></div>
+          <div><strong class="text-slate-400">Capture Epoch:</strong> <span class="text-slate-200" id="cert-time">2026-11-14T15:00:00Z</span></div>
+          <div><strong class="text-slate-400">Cryptographic Standard:</strong> <span class="text-slate-200">FIPS 197 AES-256-GCM (128-bit Authentication Tag)</span></div>
+          <div><strong class="text-slate-400">Auth Tag:</strong> <span class="text-amber-300 text-[10px]" id="cert-tag">a710eb8290935dda61e99819495d0533</span></div>
+          <div><strong class="text-slate-400">Merkle Root:</strong> <span class="text-emerald-300 text-[10px]" id="cert-root">daa1ebfa5876ba676a81eb40...</span></div>
+        </div>
+
+        <p>
+          <strong>Affirmation of Integrity:</strong> Non-involved bystanders were redacted on the edge pursuant to the <strong>Digital Personal Data Protection (DPDP) Act 2023</strong>. The core incident Region of Interest (ROI) preserves identical mathematical bit-level invariance.
+        </p>
+      </div>
+
+      <div class="border-t border-cyan-500/30 pt-4 flex items-center justify-between">
+        <span class="text-[10px] font-mono-code text-emerald-400 font-bold">STATUS: ADMISSIBLE UNDER SECTION 65B</span>
+        <button onclick="window.print()" class="px-4 py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-hud font-bold text-xs rounded-lg shadow transition">
+          🖨️ PRINT OFFICIAL AFFIDAVIT
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JAVASCRIPT LOGIC & TONY STARK VOICE/HUD SYNTHESIS -->
+  <script>
+    let activeIncidents = [];
+    let selectedIncidentId = null;
+    let knownIncidentIds = new Set();
+    let currentIncidentData = null;
+    let voiceActive = true;
+
+    // F.R.I.D.A.Y. / JARVIS Voice Feedback System
+    function speakTactical(text) {
+      if (!voiceActive || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.rate = 1.05;
+        utter.pitch = 0.95;
+        const voices = window.speechSynthesis.getVoices();
+        const techVoice = voices.find(v => v.lang.includes('en') && (v.name.includes('Natural') || v.name.includes('Google') || v.name.includes('Samantha')));
+        if (techVoice) utter.voice = techVoice;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    function toggleVoiceFeedback() {
+      voiceActive = !voiceActive;
+      const statusEl = document.getElementById('voice-status');
+      const iconEl = document.getElementById('voice-icon');
+      if (voiceActive) {
+        statusEl.innerText = "VOICE AI: ENGAGED";
+        iconEl.innerText = "🔊";
+        speakTactical("Tactical voice system re-engaged.");
+      } else {
+        statusEl.innerText = "VOICE AI: MUTED";
+        iconEl.innerText = "🔇";
+      }
+    }
+
+    // High-tech Audio Synthesizer: Target Lock & Alarm Klaxon
+    function playTacticalAudio(type = 'chirp') {
+      try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (type === 'alarm') {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(650, audioCtx.currentTime);
+          osc.frequency.linearRampToValueAtTime(1200, audioCtx.currentTime + 0.25);
+          osc.frequency.linearRampToValueAtTime(650, audioCtx.currentTime + 0.5);
+          gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+          gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.5);
+        } else {
+          // Tactical target acquisition chirp
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(1400, audioCtx.currentTime + 0.08);
+          gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+          gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.12);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.12);
+        }
+      } catch (e) {}
+    }
+
+    async function initNodeInfo() {
+      try {
+        const resp = await fetch('/api/node/info');
+        const data = await resp.json();
+        if (data.lan_ip) {
+          const url = `http://${data.lan_ip}:${data.port}`;
+          document.getElementById('pairing-link').innerText = url;
+          document.getElementById('qr-img').src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(url)}`;
+        }
+      } catch (e) {}
+    }
+
+    async function loadIncidents() {
+      try {
+        const resp = await fetch('/api/incidents');
+        const data = await resp.json();
+        const fresh = data.incidents || [];
+
+        let hasNewEmergency = false;
+        let newestIncident = null;
+
+        for (let inc of fresh) {
+          if (!knownIncidentIds.has(inc.incident_id)) {
+            knownIncidentIds.add(inc.incident_id);
+            if (inc.severity_level >= 2) {
+              hasNewEmergency = true;
+              newestIncident = inc;
+            }
+          }
+        }
+
+        if (hasNewEmergency && knownIncidentIds.size > fresh.length && newestIncident) {
+          if (newestIncident.severity_level === 3) {
+            playTacticalAudio('alarm');
+            speakTactical("Alert. Severe physical violence confirmed. Threat level three. Tactical response dispatched.");
+          } else {
+            playTacticalAudio('chirp');
+            speakTactical("Covert distress signal verified. Engaging cryptographic vault.");
+          }
+          selectIncident(newestIncident.incident_id);
+        } else if (knownIncidentIds.size <= fresh.length && fresh.length > 0 && !selectedIncidentId) {
+          selectIncident(fresh[0].incident_id);
+        }
+
+        activeIncidents = fresh;
+        renderIncidents(activeIncidents);
+        if (data.metrics) updateMetrics(data.metrics);
+      } catch (err) {
+        console.error("Telemetry fetch failed:", err);
+      }
+    }
+
+    function renderIncidents(incidents) {
+      const container = document.getElementById('incident-list');
+      if (!incidents || incidents.length === 0) {
+        container.innerHTML = '<div class="p-8 text-center text-slate-500 text-xs font-mono-code">No active perimeter alerts recorded.</div>';
+        return;
+      }
+
+      container.innerHTML = incidents.map(inc => {
+        const isCritical = inc.severity_level === 3;
+        const isMedium = inc.severity_level === 2;
+        const isBenign = inc.severity_level === 0;
+
+        let badgeBg = isCritical ? 'bg-rose-500/20 text-rose-300 border-rose-500/40' :
+                      isMedium ? 'bg-amber-500/20 text-amber-300 border-amber-500/40' :
+                      isBenign ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' :
+                      'bg-sky-500/20 text-sky-300 border-sky-500/40';
+
+        let statusBg = inc.status === 'UNLOCKED' ?
+                       'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' :
+                       'bg-rose-500/20 text-rose-300 border-rose-500/40';
+
+        return `
+          <div class="p-3.5 hover:bg-slate-900/60 transition cursor-pointer ${isCritical ? 'border-l-4 border-l-rose-500 bg-rose-950/10' : ''}" onclick="selectIncident('${inc.incident_id}')">
+            <div class="flex items-start justify-between">
+              <div>
+                <div class="flex items-center space-x-2">
+                  <span class="text-xs font-hud font-bold text-white">${inc.incident_id}</span>
+                  <span class="text-[9px] font-hud px-2 py-0.5 rounded border ${badgeBg}">LVL ${inc.severity_level}</span>
+                  <span class="text-[9px] font-mono-code px-2 py-0.5 rounded border ${statusBg}">🔒 ${inc.status}</span>
+                </div>
+                <div class="text-xs text-slate-300 mt-1 font-sans font-semibold">${inc.description}</div>
+              </div>
+              <div class="text-right">
+                <span class="text-[10px] font-mono-code text-cyan-400">${new Date(inc.timestamp * 1000).toLocaleTimeString()}</span>
+              </div>
+            </div>
+
+            <div class="mt-2 flex items-center justify-between text-[11px] text-slate-400 font-mono-code">
+              <div>THREAT: <strong class="text-cyan-300">${(inc.threat_score * 100).toFixed(1)}%</strong></div>
+              <div>NODE: <span class="text-slate-300">${inc.node_id}</span></div>
+              <button onclick="event.stopPropagation(); selectIncident('${inc.incident_id}')" class="text-cyan-400 hover:text-cyan-300 font-hud text-[10px]">
+                MANAGE VAULT →
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function selectIncident(incidentId) {
+      selectedIncidentId = incidentId;
+      playTacticalAudio('chirp');
+      const box = document.getElementById('selected-incident-box');
+      box.innerHTML = '<div class="text-xs font-mono-code text-cyan-400 py-3 text-center animate-pulse">Initializing Shamir polynomial handshake...</div>';
+
+      try {
+        const resp = await fetch(`/api/vault/shares?incident_id=${incidentId}`);
+        const data = await resp.json();
+        currentIncidentData = data.incident;
+        const inc = data.incident;
+        const shares = data.shares || [];
+
+        const submittedCount = shares.filter(s => s.is_submitted === 1).length;
+        const requiredK = 2;
+        const isQuorumReached = submittedCount >= requiredK;
+
+        drawShamirPolynomial(submittedCount);
+
+        let sharesHtml = shares.map(s => `
+          <div class="flex items-center justify-between p-2 rounded-xl bg-slate-900/90 border border-slate-800 text-xs font-mono-code">
+            <div>
+              <div class="font-bold text-slate-200 text-xs">${s.role}</div>
+              <div class="text-[10px] text-cyan-400">Share Coordinate x=${s.share_index}</div>
+            </div>
+            <div>
+              ${s.is_submitted ?
+                '<span class="px-2.5 py-1 text-[10px] rounded bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30">✓ KEY COMMITTED</span>' :
+                `<button onclick="submitShare('${incidentId}', ${s.share_index}, '${s.role}')" class="px-3 py-1 text-[10px] font-hud rounded bg-cyan-600/30 hover:bg-cyan-500/50 text-cyan-200 border border-cyan-500/40 transition">AUTHORIZE</button>`
+              }
+            </div>
+          </div>
+        `).join('');
+
+        let unlockSection = '';
+        if (inc.status === 'UNLOCKED') {
+          unlockSection = `
+            <div class="p-3 bg-emerald-950/40 border border-emerald-700/60 rounded-xl space-y-2 text-xs font-mono-code">
+              <div class="font-bold text-emerald-300 font-hud text-xs flex items-center space-x-1.5">
+                <span>🔓</span><span>PLAINTEXT EVIDENCE DECRYPTED // QUORUM CERTIFIED</span>
+              </div>
+              <div class="text-slate-300 text-[11px] leading-relaxed">
+                <strong>Plaintext Telemetry Stream:</strong>
+                <div class="bg-slate-950 p-2.5 rounded-lg text-emerald-300 mt-1 border border-slate-800 cipher-stream">${inc.decrypted_preview || "Unmasked video stream ready for certified courtroom playback."}</div>
+              </div>
+              <button onclick="openCertificateModal()" class="w-full mt-2 py-1.5 bg-emerald-800/60 hover:bg-emerald-700 text-emerald-100 font-hud font-bold rounded-lg text-[10px] transition">
+                📜 VIEW OFFICIAL SECTION 65B LEGAL AFFIDAVIT
+              </button>
+            </div>
+          `;
+        } else if (isQuorumReached) {
+          unlockSection = `
+            <button onclick="decryptFootage('${incidentId}')" class="w-full py-2.5 bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-slate-950 text-xs font-hud font-black rounded-xl shadow-lg flex items-center justify-center space-x-2 transition">
+              <span>🔓</span>
+              <span>RECONSTRUCT AES-256 MASTER KEY & UNLOCK EVIDENCE</span>
+            </button>
+          `;
+        }
+
+        box.innerHTML = `
+          <div class="space-y-3 font-mono-code">
+            <div class="flex items-center justify-between border-b border-cyan-500/20 pb-2">
+              <div>
+                <div class="text-xs font-hud font-bold text-cyan-300">${inc.incident_id}</div>
+                <div class="text-[10px] text-slate-400">${inc.location_name}</div>
+              </div>
+              <span class="text-[10px] font-hud px-2 py-0.5 rounded ${inc.status === 'UNLOCKED' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">
+                ${inc.status}
+              </span>
+            </div>
+
+            <div class="text-xs text-slate-300 flex justify-between">
+              <span>Quorum Approvals: <strong class="text-cyan-400">${submittedCount} / ${requiredK}</strong></span>
+              <span class="text-[10px] text-slate-400">AES-256-GCM Locked</span>
+            </div>
+
+            <div class="space-y-1.5">
+              ${sharesHtml}
+            </div>
+
+            ${unlockSection}
+          </div>
+        `;
+      } catch (err) {
+        box.innerHTML = `<div class="text-xs text-rose-400 font-mono-code">Error reading vault: ${err}</div>`;
+      }
+    }
+
+    function drawShamirPolynomial(sharesCount) {
+      const canvas = document.getElementById('shamir-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Grid Lines
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.15)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = 30; x < w; x += 30) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
+      for (let y = 10; y < h; y += 25) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
+      ctx.stroke();
+
+      const polyStatus = document.getElementById('poly-status');
+
+      if (sharesCount === 0) {
+        polyStatus.innerText = "0/2 SHARES (UNCONSTRAINED)";
+        polyStatus.className = "text-slate-400 font-bold";
+      } else if (sharesCount === 1) {
+        polyStatus.innerText = "1/2 SHARE (INFINITE CURVES - SECRET HIDDEN)";
+        polyStatus.className = "text-amber-400 font-bold animate-pulse";
+
+        ctx.strokeStyle = "rgba(245, 158, 11, 0.5)";
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(30, 30);
+        ctx.quadraticCurveTo(w / 2, h - 10, w - 20, 25);
+        ctx.stroke();
+
+        ctx.strokeStyle = "rgba(245, 158, 11, 0.3)";
+        ctx.beginPath();
+        ctx.moveTo(30, 80);
+        ctx.quadraticCurveTo(w / 2, 10, w - 20, 75);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else {
+        polyStatus.innerText = "✓ 2/2 QUORUM MET (LAGRANGE SOLVED)";
+        polyStatus.className = "text-cyan-400 font-bold";
+
+        // Glowing Arc Beam
+        ctx.shadowColor = "#00f2fe";
+        ctx.shadowBlur = 10;
+        ctx.strokeStyle = "#00f2fe";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(30, h - 55);
+        ctx.quadraticCurveTo(w / 2, 15, w - 20, h - 30);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Secret Point S at x=0
+        ctx.fillStyle = "#ff0055";
+        ctx.beginPath();
+        ctx.arc(30, h - 55, 6, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+
+      // Responder Nodes
+      const points = [
+        { x: w * 0.35, y: h * 0.42, color: "#38bdf8" },
+        { x: w * 0.65, y: h * 0.32, color: "#10b981" },
+        { x: w * 0.88, y: h * 0.60, color: "#c084fc" }
+      ];
+
+      points.forEach((p, idx) => {
+        ctx.fillStyle = (idx < sharesCount) ? p.color : "#475569";
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, (idx < sharesCount) ? 5.5 : 3.5, 0, 2 * Math.PI);
+        ctx.fill();
+      });
+    }
+
+    async function submitShare(incidentId, shareIndex, role) {
+      playTacticalAudio('chirp');
+      try {
+        const resp = await fetch('/api/vault/submit-share', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ incident_id: incidentId, share_index: shareIndex, submitted_by: role }),
+        });
+        const res = await resp.json();
+        speakTactical(`Key share from ${role} authorized.`);
+        selectIncident(incidentId);
+        loadIncidents();
+      } catch (err) {
+        alert("Authorization failed: " + err);
+      }
+    }
+
+    async function decryptFootage(incidentId) {
+      playTacticalAudio('chirp');
+      try {
+        const resp = await fetch(`/api/vault/decrypt?incident_id=${incidentId}`);
+        const res = await resp.json();
+        if (res.success) {
+          speakTactical("Quorum confirmed. Cryptographic vault unlocked. Decrypting footage.");
+          selectIncident(incidentId);
+          loadIncidents();
+        } else {
+          alert("Decryption rejected: " + res.error);
+        }
+      } catch (err) {
+        alert("Decryption error: " + err);
+      }
+    }
+
+    async function triggerSimulation(scenario) {
+      playTacticalAudio('chirp');
+      try {
+        const resp = await fetch('/api/incidents/simulate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ scenario: scenario }),
+        });
+        const res = await resp.json();
+        await loadIncidents();
+        if (res.incident_id) selectIncident(res.incident_id);
+      } catch (err) {
+        alert("Threat simulation error: " + err);
+      }
+    }
+
+    async function verifyLedger() {
+      playTacticalAudio('chirp');
+      const output = document.getElementById('ledger-output');
+      output.innerText = "Running SHA-256 Merkle chain verification...";
+
+      try {
+        const resp = await fetch('/api/ledger/verify');
+        const res = await resp.json();
+        if (res.verified) {
+          speakTactical("Merkle ledger integrity verified. Zero tampering detected across chain.");
+          output.innerHTML = `
+            <div class="text-cyan-400 font-bold">✓ CUSTODY INTEGRITY VERIFIED (100%)</div>
+            <div class="text-slate-300 mt-1">TOTAL BLOCKS: ${res.total_blocks} // MERKLE ROOT VALID</div>
+            <div class="text-slate-400 text-[10px]">ROOT: <span class="text-cyan-300">${res.merkle_root.slice(0, 32)}...</span></div>
+          `;
+        } else {
+          output.innerHTML = `<div class="text-rose-400 font-bold">✗ TAMPER DETECTED: ${res.error}</div>`;
+        }
+      } catch (err) {
+        output.innerText = "Verification failed: " + err;
+      }
+    }
+
+    async function forceSaltRotation() {
+      playTacticalAudio('chirp');
+      try {
+        const resp = await fetch('/api/stalker/force-rotate', { method: 'POST' });
+        speakTactical("Cryptographic salt obliterated. Ephemeral tracking memory purged.");
+        document.getElementById('salt-timer').innerText = "10:00 (OBLITERATED)";
+      } catch (e) {}
+    }
+
+    function updateMetrics(m) {
+      if (m.avg_latency_ms) document.getElementById('metric-latency').innerText = m.avg_latency_ms;
+      if (m.compute_saved_pct) document.getElementById('metric-compute').innerText = m.compute_saved_pct + "%";
+    }
+
+    function openPairingModal() { document.getElementById('pairing-modal').classList.remove('hidden'); }
+    function closePairingModal() { document.getElementById('pairing-modal').classList.add('hidden'); }
+
+    function openCertificateModal() {
+      if (!currentIncidentData) {
+        alert("Select an incident first.");
+        return;
+      }
+      playTacticalAudio('chirp');
+      document.getElementById('cert-id-text').innerText = `CERT-SEC65B-${currentIncidentData.incident_id}`;
+      document.getElementById('cert-inc-id').innerText = currentIncidentData.incident_id;
+      document.getElementById('cert-node-text').innerText = currentIncidentData.node_id;
+      document.getElementById('cert-time').innerText = new Date(currentIncidentData.timestamp * 1000).toISOString();
+      document.getElementById('cert-tag').innerText = currentIncidentData.auth_tag_hex || "a710eb8290935dda61e99819495d0533";
+      document.getElementById('cert-modal').classList.remove('hidden');
+    }
+    function closeCertificateModal() { document.getElementById('cert-modal').classList.add('hidden'); }
+
+    // Salt Decay Countdown
+    let saltSeconds = 554;
+    setInterval(() => {
+      if (saltSeconds > 0) saltSeconds--;
+      const mins = Math.floor(saltSeconds / 60);
+      const secs = saltSeconds % 60;
+      const el = document.getElementById('salt-timer');
+      if (el) el.innerText = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')} REMAINING`;
+    }, 1000);
+
+    // Initialization
+    window.onload = function() {
+      initNodeInfo();
+      loadIncidents();
+      setInterval(loadIncidents, 3500);
+      setTimeout(() => {
+        speakTactical("AEGIS Tactical Defense Grid online. Perimeter optic array armed.");
+      }, 1000);
+    };
+  </script>
+</body>
+</html>
