@@ -1,7 +1,13 @@
 __pycache__/
 *.py[cod]
-.venv/
-venv/
+*$py.class
+*.so
 .env
-data/*.db
+venv/
+env/
+.venv/
+data/dm_test.db
 data/vault_storage/*
+!data/vault_storage/.gitkeep
+Protecting-Women-from-Safety-Threats-Using-Computer-Vision/
+

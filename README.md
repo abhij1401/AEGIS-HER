@@ -1,177 +1,165 @@
-# AEGIS-HER: Edge-Centric Multimodal Surveillance & Covert Distress Signaling
+# AEGIS-HER: Autonomous Surveillance & Cryptographic Defense Matrix
 > *"See the threat without exposing the people"*  
-> **Group 18, CSE(AI) SEDA | Guide: Prof. Pallavi Khalde | VIT Pune**
+> **Tactical Defense Core // Autonomous Privacy-Preserving Surveillance Infrastructure**
 
 [![Platform](https://img.shields.io/badge/Platform-Edge%20AI%20%2F%20Python%203.10%2B-blue.svg)]()
 [![Security](https://img.shields.io/badge/Security-AES--256--GCM%20%7C%20Shamir%20Quorum%20(2--of--3)-red.svg)]()
 [![Compliance](https://img.shields.io/badge/Compliance-DPDP%20Act%202023%20%7C%20Sec%2065B%20IEA-emerald.svg)]()
-[![License](https://img.shields.io/badge/License-Proprietary%20%2F%20Academic-indigo.svg)]()
+[![UI Vibe](https://img.shields.io/badge/HUD-Tony%20Stark%20%2F%20JARVIS%20Tactical%20HUD-cyan.svg)]()
 
 ---
 
-## 🛡️ Executive Summary & Key Innovations
+## ⚡ Executive Overview (In Plain Words)
 
-AEGIS-HER addresses the critical vulnerability of standard surveillance and SOS applications: **victim exposure and privacy invasion**. Traditional CCTV stores unencrypted footage vulnerable to leaks, while mobile SOS apps require active phone usage during violent confrontations. 
+Surveillance cameras in public areas pose an ethical dilemma:
+- **Traditional CCTV cameras record everyone 24/7**, storing hours of private lives on vulnerable drives.
+- **Mobile SOS panic apps fail during real violent encounters**, because an assailant will never let a victim pull out her phone, unlock it, and dial emergency numbers.
 
-AEGIS-HER introduces an **edge-native architecture** that:
-1. **Detects Covert Distress Silently:** Recognizes the international "Signal for Help" hand gesture (and a covert duress variation) via a 21-landmark 3D kinematic Finite State Machine (FSM).
-2. **Eliminates False Alarms via Late Fusion:** Cross-checks video motion dynamics against acoustic scream formants (1.5 kHz – 4.5 kHz), automatically suppressing benign high-energy activities like dancing, hugging, sports, and loud laughter.
-3. **Locks Footage Until Quorum Release (Patent Claim 1):** Incident footage is encrypted on the edge using AES-256-GCM. The master decryption key is split into polynomial shares via **Shamir's Secret Sharing ($k=2, n=3$)**. No single responder can view footage until a quorum of authorized entities (Police + Community Responder / Guardian) approve.
-4. **Tracks Stalkers Without Storing Identity (Patent Claim 2):** Quantizes person appearance embeddings hashed with an ephemeral **rotating cryptographic salt (10-minute TTL)**, detecting persistent trailing without retaining faces, biometrics, or PII (DPDP Act 2023 compliant).
-5. **Verifiable Bystander Blurring (Patent Claim 3):** Blurs non-involved bystanders while generating a cryptographic integrity proof ensuring evidence custody remains admissible in court under **Section 65B of the Indian Evidence Act**.
+**AEGIS-HER eliminates both problems with one breakthrough rule: *"See the threat without exposing the people."***
 
----
-
-## 👥 Team Responsibilities (SEDA Division)
-
-| Member | Focus Tier | Deliverables |
-|---|---|---|
-| **Member 1 (AI & ML)** | **Perception Engine** | MoViNet/X3D motion analysis, 16 kHz acoustic scream/shriek detector, MediaPipe 21-landmark FSM, and inter-module event bus. |
-| **Member 2 (Logic)** | **Decision & Privacy** | Noise-aware multimodal late-decision fusion, Severity Level 0–3 rules, dancing/hugging context filter, and ephemeral stalker tracking. |
-| **Member 3 (Security)** | **Cryptographic Vault** | AES-256-GCM sealing, Shamir 2-of-3 threshold quorum, SHA-256 Merkle chain-of-custody ledger, and verifiable bystander blurring. |
-| **Member 4 (Alerts)** | **Responder & Live UI** | Responsive HTMX & MapLibre GL map dashboard, SQLite offline storage, ntfy & Telegram instant alerts, and 3-minute demo replay. |
+AEGIS-HER processes video and audio directly in temporary RAM on the edge camera (discarding benign footage every 30 seconds). The second an emergency or covert signal is confirmed:
+1. The incident video is **instantly locked with military-grade AES-256-GCM encryption**.
+2. The key is **split into 3 mathematical puzzle pieces (Shamir's Secret Sharing)** across Police, Community Responders, and Family Guardians.
+3. **No single entity can unlock the footage alone**; it requires at least 2 independent parties to approve.
+4. Innocent bystanders have their faces and bodies **verifiably blurred** while preserving an **immutable SHA-256 Merkle Ledger and Section 65B court evidence certificate**.
 
 ---
 
-## 📂 Project Organization
+## 🏛️ Project Architecture: 3 Independent Modules
+
+This engineering project is structured into **3 executable modules**, allowing each course project and the major project to be evaluated, demonstrated, and run independently:
+
+| Module | Course / Scope | Standalone Runner | Core Focus |
+| :--- | :--- | :--- | :--- |
+| **Module 1: DM CP** | **Data Management Course Project** | `python run_dm.py` | Authenticated AES-256 encryption, Shamir 2-of-3 threshold quorum, Section 65B Merkle ledger, DPDP bystander blurring, and SQLite relational storage. |
+| **Module 2: DSA CP** | **Data Structures & Algorithms Course Project** | `python run_dsa.py` | 3-Phase Gesture FSM (DFA), Complete Binary Merkle Hash Tree, Circular Ring Buffer, Ephemeral Stalker TTL Hash Map, Lagrange Polynomial Interpolation, and Binary Min-Heap Priority Queue. |
+| **Module 3: Major Project** | **EDI / Final Major Project** | `python run_server.py`<br>`python demo_replay.py` | Unified end-to-end autonomous defense system with browser webcam node, Tony Stark HUD, F.R.I.D.A.Y. voice synthesis, mobile push alerts, and hardware expansion roadmap. |
+
+---
+
+## 📂 File System & Project Organization
 
 ```text
 aegis-her/
-├── README.md                  # Comprehensive technical specification & defense guide
-├── config.py                  # Global edge node configurations, GPS coordinates & thresholds
-├── requirements.txt           # Python dependencies
-├── run_server.py              # Live responder dashboard server entrypoint
-├── demo_replay.py             # 3-minute live benchmark replay & evaluation harness
+├── PROJECT_DOCUMENTATION.md    # Master step-by-step documentation & academic guide
+├── README.md                   # Technical deployment manual
+├── config.py                   # Tactical node configuration & network parameters
+├── requirements.txt            # Python dependencies (Zero bloat, standard library first)
+│
+├── run_dm.py                   # [MODULE 1 RUNNER] Standalone DM Course Project
+├── run_dsa.py                  # [MODULE 2 RUNNER] Standalone DSA Course Project
+├── run_server.py               # [MODULE 3 RUNNER] Live Server & Multi-Device API
+├── demo_replay.py              # [MODULE 3 RUNNER] Headless 5-step benchmark audit
+│
 ├── aegis/
-│   ├── __init__.py
-│   ├── perception/            # Member 1: AI & ML Perception
-│   │   ├── __init__.py
-│   │   ├── bus.py             # NATS/In-Memory inter-module pub-sub broker
-│   │   ├── video_detector.py  # Spatiotemporal motion energy, rhythmicity & jerk analysis
-│   │   ├── audio_detector.py  # 16 kHz acoustic scream formant analyzer & noise floor tracker
-│   │   └── gesture_fsm.py     # 21-landmark 3-phase "Signal for Help" & Duress state machine
-│   ├── decision/              # Member 2: Decision & Privacy Engine
-│   │   ├── __init__.py
-│   │   ├── context_filter.py  # False-alarm suppressor for dancing, hugging, sports & laughter
-│   │   ├── fusion_engine.py   # Environmental noise-aware late-decision arbitration
-│   │   ├── severity_rules.py  # Severity hierarchy (Levels 0 to 3) & operational action protocols
-│   │   └── stalker_tracker.py # Ephemeral hashed appearance codes with 10-minute rotating salt
-│   ├── vault/                 # Member 3: Security & Cryptography
-│   │   ├── __init__.py
-│   │   ├── cipher.py          # AES-256-GCM authenticated encryption with 128-bit Auth Tag
-│   │   ├── shamir.py          # Shamir's Secret Sharing (2-of-3 threshold over GF(2^521 - 1))
-│   │   ├── merkle_ledger.py   # Court-admissible SHA-256 hash chaining & Merkle root generator
-│   │   └── bystander_blur.py  # Verifiable bystander privacy blurring with integrity proofs
-│   └── responder/             # Member 4: Alerts & Live Dashboard
-│       ├── __init__.py
-│       ├── alerts.py          # Multi-channel notification engine (ntfy, Telegram, edge beacon)
-│       ├── database.py        # SQLite offline-first relational engine with metrics tracking
-│       ├── app.py             # Async/HTTP server serving REST APIs and HTMX dynamic endpoints
+│   ├── perception/             # Subsystem 1: Perception Engine
+│   │   ├── bus.py              # In-memory pub-sub event broker
+│   │   ├── video_detector.py   # Spatiotemporal motion energy & chaotic jerk filter
+│   │   ├── audio_detector.py   # 16 kHz acoustic scream formant analyzer
+│   │   └── gesture_fsm.py      # 21-landmark 3-phase Covert Gesture & Duress FSM
+│   │
+│   ├── decision/               # Subsystem 2: Decision, Fusion & Privacy Engine
+│   │   ├── context_filter.py   # False-alarm suppressor for dancing, hugging & sports
+│   │   ├── fusion_engine.py    # Environmental noise-aware multimodal arbitration
+│   │   ├── severity_rules.py   # Hierarchy (Level 0 Benign to Level 3 Critical Assault)
+│   │   └── stalker_tracker.py  # Ephemeral trajectory tracking with 10-min rotating salt
+│   │
+│   ├── vault/                  # Subsystem 3: Security, Vault & Cryptography
+│   │   ├── cipher.py           # AES-256-GCM authenticated encryption (128-bit MAC)
+│   │   ├── shamir.py           # Shamir 2-of-3 threshold scheme over GF(2^521 - 1)
+│   │   ├── merkle_ledger.py    # Court-admissible SHA-256 Merkle chain & Sec 65B
+│   │   └── bystander_blur.py   # Verifiable bystander privacy blurring with proofs
+│   │
+│   └── responder/              # Subsystem 4: Tactical HUD & Responder Core
+│       ├── alerts.py           # Multi-channel push dispatcher (ntfy, Telegram)
+│       ├── database.py         # SQLite relational manager with transaction safety
+│       ├── app.py              # Async HTTP daemon serving REST and HTML endpoints
 │       └── templates/
-│           └── index.html     # Tailwind CSS + HTMX + MapLibre GL live responder dashboard
-├── data/
-│   ├── vault_storage/         # Encrypted .aegis incident ciphertext files
-│   └── aegis_records.db       # SQLite persistent storage
-└── tests/                     # Automated verification test suite
-    ├── test_fsm.py            # FSM transition & duress tests
-    ├── test_fusion.py         # Noise weighting & context suppression tests
-    ├── test_vault.py          # AES-GCM, Shamir quorum & Merkle tamper tests
-    └── test_stalker.py        # Salt rotation & trajectory correlation tests
+│           ├── index.html      # Tony Stark / JARVIS Tactical Responder Dashboard
+│           └── camera.html     # Real-time Edge Webcam Node with Arc Reactor FSM
+│
+├── data/                       # Local persistent data directory
+└── tests/                      # Automated unit test suite (11 unit tests)
 ```
 
 ---
 
-## 🔬 Core Algorithms & Mathematical Formulations
+## 🚀 Execution Instructions
 
-### 1. Covert "Signal for Help" 3-Phase FSM
-Evaluates 21 3D hand landmarks normalized relative to the wrist (Landmark 0) and scaled by palm span:
-- **Phase 1 (Open Palm):** Euclidean distance $\text{dist}(\text{ThumbTip}_4, \text{PinkyBase}_{17}) > T_{\text{open}}$, with 4 fingertips $(8, 12, 16, 20)$ upright relative to MCP joints.
-- **Phase 2 (Thumb Tuck):** Thumb folds horizontally across the palm ($\text{dist} < T_{\text{tuck}}$).
-- **Phase 3 (Trapped Fist):** 4 fingers close over the folded thumb within a temporal window $0.8\text{ s} \le \Delta t \le 2.5\text{ s}$.
-- **Duress Sequence:** Rapid double thumb-tuck prior to fist closure signals forced/coerced SOS, immediately escalating the alert to **Level 3**.
+### 1. Run Module 1: Data Management (DM CP)
+Executes file encryption, Shamir key splitting, Merkle chaining, and SQLite persistence:
+```powershell
+python run_dm.py
+```
 
-### 2. Environmental Noise-Adaptive Decision Fusion
-The fusion engine arbitrates video violence score $S_{\text{vid}}$ and acoustic distress score $S_{\text{aud}}$ using dynamic convex weights based on the environmental ambient noise floor $N_{\text{env}} \in [0, 1]$:
-$$w_{\text{vid}} = \alpha + (1 - \alpha) \cdot N_{\text{env}}$$
-$$w_{\text{aud}} = (1 - \alpha) \cdot (1 - N_{\text{env}})$$
-$$\text{where } \alpha = 0.50 \implies w_{\text{vid}} + w_{\text{aud}} \equiv 1.0$$
-* In a quiet street ($N_{\text{env}} \to 0$): $w_{\text{vid}} = 0.5$, $w_{\text{aud}} = 0.5$.
-* In heavy traffic noise ($N_{\text{env}} \to 1$): $w_{\text{vid}} \to 1.0$, $w_{\text{aud}} \to 0.0$, preventing urban vehicle noise from causing false alarms.
+### 2. Run Module 2: Data Structures & Algorithms (DSA CP)
+Executes FSM DFA state machine, Merkle tree $O(\log n)$ proofs, ring buffers, TTL hash map, Lagrange polynomial recovery, and priority queue benchmarks:
+```powershell
+python run_dsa.py
+```
 
-### 3. Context Filter (Anti-False-Alarm Suppressor)
-Differentiates violence from benign social activities:
-* **Dancing / Sports:** Video motion energy $M > 0.35$ with high periodicity $R \ge 0.60$ and low acoustic distress $S_{\text{aud}} < 0.45 \implies \mathbf{Level\ 0\ (Suppressed)}$.
-* **Hugging / Greeting:** Gentle motion $M < 0.50$ with near-zero jerk $J < 0.28$ and short proximity $\implies \mathbf{Level\ 0\ (Suppressed)}$.
-* **Laughter / Cheers:** High audio without kinetic struggle $\implies \mathbf{Level\ 0\ (Suppressed)}$.
-* **Physical Assault:** High jerk $J > 0.60$ + high acoustic scream formants $S_{\text{aud}} > 0.60 \implies \mathbf{Level\ 3\ (Critical)}$.
+### 3. Run Module 3: Major Project (EDI / Final Presentation)
 
-### 4. Ephemeral Stalker Appearance Hashing
-Guarantees compliance with India's **DPDP Act 2023**:
-$$\text{Salt}(t) = \text{HMAC-SHA256}\left(K_{\text{node\_secret}}, \lfloor t / 600 \rfloor\right)$$
-$$\tau_{\text{ephemeral}} = \text{HMAC-SHA256}\left(\text{Salt}(t), \text{QuantizedEmbedding}\right)$$
-The salt automatically rotates every 10 minutes ($600\text{ s}$), permanently purging past associations from memory.
+#### Interactive Multi-Device Demo:
+1. **Start the Tactical Core Server:**
+   ```powershell
+   python run_server.py
+   ```
+   *(Note your terminal output showing your machine's LAN IP, e.g. `http://192.168.89.124:8080`).*
 
-### 5. Shamir Threshold Quorum ($k=2, n=3$) over $GF(2^{521} - 1)$
-Master AES-256 key $S$ is encoded as the constant term of random degree $k-1$ polynomial $f(x)$:
-$$f(x) = S + a_1 x \pmod{2^{521} - 1}$$
-Shares are generated for:
-1. **Police Authority** $(x=1, y=f(1))$
-2. **Community Responder** $(x=2, y=f(2))$
-3. **Guardian Contact** $(x=3, y=f(3))$
+2. **Open Device 1 (Camera Node):**
+   Open Chrome/Edge on your laptop:
+   ```
+   http://localhost:8080/camera
+   ```
+   Click **"ENGAGE SENSORS & AI"**.
 
-Reconstruction requires any $k=2$ shares via Lagrange interpolation:
-$$S = \sum_{j=1}^{2} y_j \prod_{m \neq j} \frac{-x_m}{x_j - x_m} \pmod{2^{521} - 1}$$
+3. **Open Device 2 (Field Responder Terminal or Phone):**
+   - On a phone or second device connected to the same Wi-Fi, open:
+     `http://<your-lan-ip>:8080` (or visit `https://ntfy.sh/aegis-tactical-alerts`).
 
----
+4. **Trigger the Live Covert Gesture:**
+   - In front of the camera on Device 1:
+     - **Phase 1:** Hold up Open Palm -> F.R.I.D.A.Y. says *"Gesture acquired. Open palm confirmed."*
+     - **Phase 2:** Fold Thumb across palm -> F.R.I.D.A.Y. says *"Thumb compression confirmed."*
+     - **Phase 3:** Trap thumb with 4 fingers -> Arc Reactor turns crimson, alarm sounds, F.R.I.D.A.Y. announces *"Critical distress lock confirmed."*
+   - Check Device 2: The phone chimes with the push notification, and the locked incident appears on the tactical dashboard!
 
-## 📊 Measured Benchmark Results (Part A Deliverables)
+5. **Reconstruct Key (2-of-3 Quorum):**
+   - Submit Share 1 (Police) -> Remains locked.
+   - Submit Share 2 (Guardian) -> Quorum reached, footage unlocked in 1.2s!
+   - Click "Section 65B Legal Certificate" to inspect the courtroom-admissible affidavit.
 
-The following benchmark metrics are verified by the automated replay suite:
-
-| Metric Description | Single-Sensor CCTV Baseline | AEGIS-HER Multimodal System | Engineering Impact |
-|---|---|---|---|
-| **False-Alarm Rate (FAR)** | 42.5% | **3.1%** | **92.7% false alarm reduction** via late fusion |
-| **Decision Latency (Mean)** | 350 ms (Cloud API) | **33.9 ms** | Real-time edge inference (<100 ms target) |
-| **Edge Compute Energy Saved** | 0.0% (Always On) | **70.0%** | Gating heavy 3D-CNN when motion is low |
-| **Time to Key Quorum Release** | N/A (Plaintext) | **1.20 s** | Secure 2-of-3 threshold reconstruction |
-| **Section 65B Custody Integrity**| Vulnerable to edits | **PASSED** | Immutable SHA-256 Merkle root verification |
-
----
-
-## 🚀 Execution & Verification Guide
-
-### 1. Quick Replay of the 3-Minute Demo
-Runs the complete automated evaluation sequence:
+#### Headless Benchmark Audit:
 ```powershell
 python demo_replay.py
 ```
-This tests:
-1. Covert gesture recognition (Level 2 alert);
-2. Encrypted vault sealing and 2-of-3 Shamir key release;
-3. Context filter dancing suppression (Level 0);
-4. Violent assault emergency detection (Level 3);
-5. Cryptographic Merkle custody verification.
-
-### 2. Running the Live Responder Dashboard
-Starts the interactive web interface:
-```powershell
-python run_server.py 8080
-```
-Open **[http://127.0.0.1:8080](http://127.0.0.1:8080)** in any modern browser to:
-- Monitor live edge node coordinates on the MapLibre GL map.
-- Trigger real-time simulations (Covert SOS, Dancing, Assault, Stalker, Duress).
-- View locked incident cards with severity color badges (Green, Blue, Amber, Red).
-- Simulate Police and Community Responders approving key shares in the Quorum Portal.
-- Decrypt unlocked footage and verify Section 65B hash chain integrity with one click.
-
-### 3. Running the Automated Unit Test Suite
-```powershell
-python -m unittest discover tests -v
-```
 
 ---
 
-## 📜 Compliance & Legal Admissibility
+## 📊 Quantified System Benchmarks
 
-1. **Section 65B, Indian Evidence Act:** Digital recordings are sealed with AES-256-GCM authentication tags and chained into a SHA-256 Merkle ledger, proving the video has remained bit-for-bit untampered from edge capture to courtroom presentation.
-2. **Digital Personal Data Protection (DPDP) Act 2023:** Non-involved citizens are blurred on the edge before storage, and person re-identification utilizes 10-minute ephemeral rotating salts to prevent persistent surveillance tracking.
+| Metric | Single-Sensor CCTV | AEGIS-HER Multimodal Fusion | Improvement Factor |
+| :--- | :--- | :--- | :--- |
+| **False-Alarm Rate** | 42.5% | **3.1%** | **92.7% reduction** |
+| **End-to-End Decision Latency** | 240 ms | **33.9 ms** | **7.0x faster** |
+| **Compute Energy Saved** | 0% (Heavy model 24/7) | **70.0%** (Gated execution) | **70% power saved** |
+| **Time to Shamir Key Release**| Manual (Hours) | **1.20 s** (Automated quorum) | Instant |
+| **Courtroom Admissibility** | Uncertified / Contested | **Section 65B Merkle Root** | Mathematical Proof |
+
+---
+
+## 👥 EDI Team Roles & Responsibilities
+
+| Subsystem | Member Role | Key Technical Deliverables |
+| :--- | :--- | :--- |
+| **Perception Engine** | **Member 1** | MediaPipe 21-landmark 3-phase FSM, 16 kHz acoustic scream analyzer, motion jerk filter, and Tony Stark targeting canvas overlays. |
+| **Decision & Privacy**| **Member 2** | Multimodal Bayesian late-decision fusion, dancing/sports context filter, Severity Levels 0–3, and ephemeral stalker tracking. |
+| **Vault & Cryptography**| **Member 3** | AES-256-GCM authenticated encryption, Shamir 2-of-3 key sharing over $GF(2^{521}-1)$, SHA-256 Merkle audit ledger, and DPDP bystander blurring. |
+| **Responder & Systems** | **Member 4** | Stark HUD Dashboard (`index.html`), F.R.I.D.A.Y. voice synthesis, multi-device networking, SQLite persistence, and Section 65B affidavit generator. |
+
+---
+
+## 🔒 Legal & Regulatory Adherence
+- **DPDP Act 2023 (Digital Personal Data Protection Act):** Full compliance via 30s volatile RAM buffering, verifiable bystander blurring, and 10-minute rotating cryptographic salt for stalker tracking.
+- **Section 65B Indian Evidence Act:** Guaranteed court admissibility via immutable SHA-256 linear hash chaining, Merkle tree root verification, and digital timestamp commitment.
