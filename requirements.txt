@@ -1,25 +1,85 @@
-# AEGIS-HER Dependencies
-# Part A: Software-Only Surveillance & Evidence Vault
-# Group 18, CSE(AI) SEDA | Guide: Prof. Pallavi Khalde
 
-# Core Computer Vision & Media Analytics
-opencv-python>=4.8.0
-mediapipe>=0.10.9
-torch>=2.0.0
-torchaudio>=2.0.0
+# ============================================================
+# AEGIS-HER - COMPLETE PROJECT DEPENDENCIES
+# Part A: Software-Only Surveillance & Evidence Vault
+# Group 18, CSE(AI) SEDA
+# Guide: Prof. Pallavi Khalde
+# ============================================================
+
+# ------------------------------------------------------------
+# 1. CORE PYTHON UTILITIES
+# ------------------------------------------------------------
+numpy>=1.26,<2.0
+pandas>=2.1.0
+scipy>=1.11.0
+scikit-learn>=1.3.0
+Pillow>=10.0.0
+python-dotenv>=1.0.0
+tqdm>=4.66.0
+
+# ------------------------------------------------------------
+# 2. DEEP LEARNING & AI MODEL TRAINING
+# ------------------------------------------------------------
+torch>=2.2.0
+torchaudio>=2.2.0
+onnx>=1.15.0
 onnxruntime>=1.16.0
 
-# Security & Cryptography
-cryptography>=41.0.0
-pycryptodome>=3.19.0
+# ------------------------------------------------------------
+# 3. COMPUTER VISION & VIDEO DETECTION
+# ------------------------------------------------------------
+opencv-python>=4.8.0
+mediapipe>=0.10.9
 
-# Edge Pub/Sub & Web Dashboard
-nats-py>=2.6.0
+# ------------------------------------------------------------
+# 4. AUDIO PROCESSING & DISTRESS ANALYSIS
+# ------------------------------------------------------------
+librosa>=0.10.1
+soundfile>=0.12.1
+
+# ------------------------------------------------------------
+# 5. DATA PREPROCESSING & ANALYSIS
+# ------------------------------------------------------------
+matplotlib>=3.8.0
+
+# ------------------------------------------------------------
+# 6. FRONTEND & REAL-TIME CAMERA INTERFACE
+# ------------------------------------------------------------
+streamlit>=1.30.0
+streamlit-webrtc>=0.47.0
+
+# ------------------------------------------------------------
+# 7. BACKEND & API DEVELOPMENT
+# ------------------------------------------------------------
 litestar>=2.5.0
 uvicorn>=0.27.0
 aiohttp>=3.9.0
 requests>=2.31.0
+python-multipart>=0.0.9
 
-# Note: The system features built-in pure-Python fallback implementations
-# for all cryptographic and signal processing functions, allowing instant
-# offline execution on any standard Python 3.10+ installation.
+# ------------------------------------------------------------
+# 8. DATABASE & DATA MANAGEMENT
+# ------------------------------------------------------------
+sqlalchemy>=2.0.0
+aiosqlite>=0.19.0
+
+# ------------------------------------------------------------
+# 9. SECURITY & CRYPTOGRAPHY
+# ------------------------------------------------------------
+cryptography>=41.0.0
+pycryptodome>=3.19.0
+
+# ------------------------------------------------------------
+# 10. EVENT COMMUNICATION & MESSAGE BROKER
+# ------------------------------------------------------------
+nats-py>=2.6.0
+
+# ------------------------------------------------------------
+# 11. TESTING & CODE QUALITY
+# ------------------------------------------------------------
+pytest>=8.0.0
+pytest-asyncio>=0.23.0
+
+# ------------------------------------------------------------
+# END OF REQUIREMENTS
+# ============================================================

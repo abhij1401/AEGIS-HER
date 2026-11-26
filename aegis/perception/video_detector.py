@@ -1,174 +1,230 @@
 """
-AEGIS-HER Video Perception & Action Anomaly Detector
-Member 1: Perception Engine
-Evaluates video streams for violent actions while distinguishing rhythmic motion (dancing, sports).
-Features tiered execution (cheap motion gate -> heavy 3D-CNN / MoViNet) to save edge compute.
+AEGIS-HER Live Video Detector
+Uses the existing trained VideoCNN model.
+Input: 25 RGB frames, 128x128, normalized to [0, 1].
 """
 
-import math
+import json
 import time
 from collections import deque
-from dataclasses import dataclass
-from typing import Deque, List, Optional, Tuple
+from pathlib import Path
+
+import cv2
+import numpy as np
+import torch
+import torch.nn as nn
 
 
-@dataclass
-class VideoFeature:
-    violence_score: float      # [0.0 - 1.0] Likelihood of violent struggle
-    motion_energy: float       # [0.0 - 1.0] Total frame kinetic displacement
-    rhythm_score: float        # [0.0 - 1.0] Regularity/periodicity (high in dancing)
-    jerk_score: float          # [0.0 - 1.0] Sudden chaotic acceleration
-    heavy_model_executed: bool # True if gate passed and deep model ran
-    timestamp: float           # Epoch seconds
-    frame_index: int           # Sequential frame counter
+ROOT = Path(__file__).resolve().parents[2]
+MODEL_PATH = ROOT / "models/video/video_model.pth"
+LABEL_PATH = ROOT / "models/video/labels.json"
+
+FRAME_COUNT = 25
+FRAME_SIZE = 128
+DEVICE = torch.device("cpu")
+
+
+# Same architecture used during training
+class VideoCNN(nn.Module):
+
+    def __init__(self, num_classes):
+        super().__init__()
+
+        self.features = nn.Sequential(
+            nn.Conv3d(3, 8, kernel_size=3, padding=1),
+            nn.BatchNorm3d(8),
+            nn.ReLU(),
+            nn.MaxPool3d((1, 2, 2)),
+
+            nn.Conv3d(8, 16, kernel_size=3, padding=1),
+            nn.BatchNorm3d(16),
+            nn.ReLU(),
+            nn.MaxPool3d((2, 2, 2)),
+
+            nn.Conv3d(16, 32, kernel_size=3, padding=1),
+            nn.BatchNorm3d(32),
+            nn.ReLU(),
+            nn.MaxPool3d((2, 2, 2)),
+
+            nn.AdaptiveAvgPool3d((1, 1, 1))
+        )
+
+        self.classifier = nn.Sequential(
+            nn.Flatten(),
+            nn.Dropout(0.3),
+            nn.Linear(32, num_classes)
+        )
+
+    def forward(self, x):
+        return self.classifier(self.features(x))
 
 
 class VideoDetector:
-    """
-    Edge-optimized video violence detection engine.
-    Applies a two-stage cascaded pipeline:
-      Stage 1: Cheap temporal differencing (<1ms) to reject static/low-motion frames.
-      Stage 2: Spatiotemporal feature analysis (or MoViNet ONNX) on high-motion bursts.
-    """
 
-    def __init__(
-        self,
-        fps: int = 30,
-        window_sec: float = 1.5,
-        cheap_motion_threshold: float = 0.12,
-        violence_threshold: float = 0.65,
-    ):
-        self.fps = fps
-        self.window_size = int(fps * window_sec)
-        self.cheap_threshold = cheap_motion_threshold
-        self.violence_threshold = violence_threshold
+    def __init__(self):
 
-        # Sliding window of motion energy values for rhythm/jerk calculation
-        self._energy_history: Deque[float] = deque(maxlen=self.window_size)
-        self._prev_frame_summary: Optional[List[float]] = None
-        self._frame_counter = 0
-
-        # Performance metrics
-        self.frames_processed = 0
-        self.heavy_inferences = 0
-
-    def process_frame(
-        self,
-        frame_data: Optional[List[List[float]]] = None,
-        synthetic_motion: Optional[float] = None,
-        synthetic_pattern: Optional[str] = None,
-    ) -> VideoFeature:
-        """
-        Processes a single frame or synthetic input during testing.
-        Args:
-            frame_data: Downsampled grayscale grid (e.g. 16x16 intensity matrix).
-            synthetic_motion: Optional pre-computed motion intensity [0.0 - 1.0].
-            synthetic_pattern: 'calm', 'dancing', 'struggle', 'sports', 'walking'.
-        """
-        self.frames_processed += 1
-        self._frame_counter += 1
-        now = time.time()
-
-        # Step 1: Cheap Motion Estimation
-        if synthetic_motion is not None:
-            motion_energy = max(0.0, min(1.0, synthetic_motion))
-        elif frame_data is not None:
-            motion_energy = self._compute_grid_differencing(frame_data)
-        else:
-            motion_energy = 0.05
-
-        self._energy_history.append(motion_energy)
-
-        # Stage 1 Gate: If scene is calm, skip expensive spatiotemporal inference
-        if motion_energy < self.cheap_threshold:
-            return VideoFeature(
-                violence_score=motion_energy * 0.2,
-                motion_energy=motion_energy,
-                rhythm_score=0.0,
-                jerk_score=0.0,
-                heavy_model_executed=False,
-                timestamp=now,
-                frame_index=self._frame_counter,
+        if not MODEL_PATH.exists():
+            raise FileNotFoundError(
+                f"Video model not found: {MODEL_PATH}"
             )
 
-        # Stage 2: Heavy Model / Kinematic Feature Extraction
-        self.heavy_inferences += 1
-        rhythm_score, jerk_score = self._analyze_kinematic_dynamics()
+        if not LABEL_PATH.exists():
+            raise FileNotFoundError(
+                f"Labels file not found: {LABEL_PATH}"
+            )
 
-        # Override for explicit benchmark scenario simulations
-        if synthetic_pattern == "dancing":
-            rhythm_score = 0.88
-            jerk_score = 0.22
-        elif synthetic_pattern == "struggle":
-            rhythm_score = 0.12
-            jerk_score = 0.91
-        elif synthetic_pattern == "sports":
-            rhythm_score = 0.75
-            jerk_score = 0.35
+        with open(LABEL_PATH, "r") as file:
+            label_map = json.load(file)
 
-        # Violence Formulation:
-        # High motion energy + High chaotic jerk - Periodic rhythmic motion
-        raw_violence = (0.45 * motion_energy) + (0.55 * jerk_score) - (0.40 * rhythm_score)
-        violence_score = max(0.0, min(1.0, raw_violence))
+        # Training saved labels as {label: index}
+        self.labels = [
+            label for label, index in
+            sorted(label_map.items(), key=lambda item: item[1])
+        ]
 
-        return VideoFeature(
-            violence_score=round(violence_score, 4),
-            motion_energy=round(motion_energy, 4),
-            rhythm_score=round(rhythm_score, 4),
-            jerk_score=round(jerk_score, 4),
-            heavy_model_executed=True,
-            timestamp=now,
-            frame_index=self._frame_counter,
+        self.model = VideoCNN(len(self.labels)).to(DEVICE)
+
+        state_dict = torch.load(
+            MODEL_PATH,
+            map_location=DEVICE,
+            weights_only=True
         )
 
-    def _compute_grid_differencing(self, current_grid: List[List[float]]) -> float:
-        """Computes mean absolute difference across low-resolution intensity grid."""
-        flat_current = [val for row in current_grid for val in row]
-        if self._prev_frame_summary is None or len(self._prev_frame_summary) != len(flat_current):
-            self._prev_frame_summary = flat_current
-            return 0.0
+        self.model.load_state_dict(state_dict, strict=True)
+        self.model.eval()
 
-        diff_sum = sum(abs(c - p) for c, p in zip(flat_current, self._prev_frame_summary))
-        mean_diff = diff_sum / len(flat_current)
-        self._prev_frame_summary = flat_current
-        return min(1.0, mean_diff * 2.5)
+        self.frames = deque(maxlen=FRAME_COUNT)
+        self.frame_counter = 0
+        self.inference_interval = 5
 
-    def _analyze_kinematic_dynamics(self) -> Tuple[float, float]:
-        """
-        Calculates rhythmicity (autocorrelation peak) and jerkiness
-        (second derivative variance) across the sliding window buffer.
-        """
-        energies = list(self._energy_history)
-        if len(energies) < 10:
-            return 0.0, 0.1
+        print("[PASS] Video model loaded successfully.")
 
-        # Jerkiness: variance of differences between consecutive frames
-        diffs = [abs(energies[i] - energies[i - 1]) for i in range(1, len(energies))]
-        mean_diff = sum(diffs) / len(diffs)
-        jerk_variance = sum((d - mean_diff) ** 2 for d in diffs) / len(diffs)
-        jerk_score = min(1.0, math.sqrt(jerk_variance) * 4.0)
+    @staticmethod
+    def preprocess_frame(frame):
 
-        # Rhythmicity: Lag-1 to Lag-15 autocorrelation peak search
-        mean_e = sum(energies) / len(energies)
-        var_e = sum((e - mean_e) ** 2 for e in energies) / len(energies)
+        if frame is None:
+            raise ValueError("Received an empty frame.")
 
-        rhythm_score = 0.0
-        if var_e > 1e-5:
-            # Check periodic lags
-            max_autocorr = 0.0
-            n = len(energies)
-            for lag in range(4, min(20, n // 2)):
-                cov = sum((energies[i] - mean_e) * (energies[i - lag] - mean_e) for i in range(lag, n))
-                autocorr = cov / ((n - lag) * var_e)
-                if autocorr > max_autocorr:
-                    max_autocorr = autocorr
-            rhythm_score = max(0.0, min(1.0, max_autocorr))
+        # Webcam gives BGR; training used RGB.
+        frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
 
-        return rhythm_score, jerk_score
+        frame = cv2.resize(
+            frame,
+            (FRAME_SIZE, FRAME_SIZE)
+        )
 
-    def get_compute_savings(self) -> float:
-        """Calculates percentage of frames that bypassed the heavy inference pipeline."""
-        if self.frames_processed == 0:
-            return 0.0
-        saved = (self.frames_processed - self.heavy_inferences) / self.frames_processed
-        return round(saved * 100.0, 2)
+        frame = frame.astype(np.float32) / 255.0
+
+        return frame
+
+    def predict(self, frames):
+
+        if len(frames) != FRAME_COUNT:
+            raise ValueError("Exactly 25 frames are required.")
+
+        processed = [
+            self.preprocess_frame(frame)
+            for frame in frames
+        ]
+
+        # (25, 128, 128, 3) -> (1, 3, 25, 128, 128)
+        video = np.stack(processed, axis=0)
+
+        video = torch.from_numpy(video)
+        video = video.permute(3, 0, 1, 2).unsqueeze(0)
+
+        video = video.to(DEVICE)
+
+        with torch.no_grad():
+
+            outputs = self.model(video)
+            probabilities = torch.softmax(outputs, dim=1)
+
+            confidence, prediction = torch.max(
+                probabilities,
+                dim=1
+            )
+
+        index = prediction.item()
+        label = self.labels[index]
+        score = confidence.item()
+
+        return {
+            "modality": "video",
+            "label": label,
+            "confidence": round(score, 4),
+            "risk_score": (
+                score if label.lower() in
+                ["violence", "violent", "fighting"]
+                else 0.0
+            ),
+            "timestamp": time.time()
+        }
+
+    def process_frame(self, frame):
+
+        self.frames.append(frame)
+        self.frame_counter += 1
+
+        if len(self.frames) < FRAME_COUNT:
+            return None
+
+        # Run inference every 5 frames to reduce CPU load.
+        if self.frame_counter % self.inference_interval != 0:
+            return None
+
+        return self.predict(list(self.frames))
+
+    def reset(self):
+
+        self.frames.clear()
+        self.frame_counter = 0
+
+
+if __name__ == "__main__":
+
+    detector = VideoDetector()
+
+    camera = cv2.VideoCapture(0)
+
+    if not camera.isOpened():
+        raise RuntimeError("Could not open webcam.")
+
+    print("Webcam started. Press Q to stop.")
+
+    try:
+        while True:
+
+            success, frame = camera.read()
+
+            if not success:
+                print("Could not read webcam frame.")
+                break
+
+            result = detector.process_frame(frame)
+
+            if result is not None:
+
+                print(
+                    f"Prediction: {result['label']} | "
+                    f"Confidence: {result['confidence']:.2%}"
+                )
+
+                cv2.putText(
+                    frame,
+                    f"{result['label']} ({result['confidence']:.2%})",
+                    (10, 35),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.8,
+                    (0, 255, 0),
+                    2
+                )
+
+            cv2.imshow("AEGIS-HER Video Detection", frame)
+
+            if cv2.waitKey(1) & 0xFF == ord("q"):
+                break
+
+    finally:
+        camera.release()
+        cv2.destroyAllWindows()

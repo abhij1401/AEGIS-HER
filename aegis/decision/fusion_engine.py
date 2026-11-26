@@ -1,119 +1,241 @@
+
 """
-AEGIS-HER Multimodal Late-Decision Fusion Engine
-Member 2: Decision & Privacy Engine
-Cross-modally arbitrates video, acoustic, gesture, and stalker features.
-Applies noise-adaptive weighting: trusts video more when environmental noise is high.
+AEGIS-HER Multimodal Fusion Engine
+
+Combines normalized predictions from:
+- Video
+- Audio
+- Gesture
+- Suspicious activity
+
+This is a decision-support prototype, not a validated
+emergency detection or autonomous hardware controller.
 """
 
-from dataclasses import dataclass
-from typing import Optional
-
-from aegis.perception.video_detector import VideoFeature
-from aegis.perception.audio_detector import AudioFeature
-from aegis.perception.gesture_fsm import GestureEvent
-from .context_filter import ContextFilter, FilterResult
+from collections import defaultdict
+from datetime import datetime, timezone, timedelta
+from threading import Lock
 
 
-@dataclass
-class FusedDecision:
-    fused_score: float             # [0.0 - 1.0] Unified threat probability
-    w_video: float                 # Dynamic video weight
-    w_audio: float                 # Dynamic audio weight
-    is_suppressed: bool            # True if filtered out as benign
-    suppression_reason: str        # Explanation of benign suppression
-    covert_sos_detected: bool      # Signal for Help triggered
-    duress_sos_detected: bool      # Coerced duress signal triggered
-    stalker_alert: bool            # Stalker trajectory confirmed
-    confidence: float              # Overall decision confidence
-    timestamp: float               # Epoch seconds
+class MultimodalFusion:
 
-
-class FusionEngine:
-    """
-    Arbitrates multi-sensor streams across a 1.5-second temporal sliding window.
-    Weights video vs audio dynamically based on environmental noise floor (N_env).
-    """
-
-    def __init__(self, alpha_base_video_weight: float = 0.50):
-        self.alpha = alpha_base_video_weight
-        self.context_filter = ContextFilter()
-
-    def fuse(
+    def __init__(
         self,
-        video: VideoFeature,
-        audio: AudioFeature,
-        gesture: Optional[GestureEvent] = None,
-        stalker_alert: bool = False,
-        proximity_duration_sec: float = 0.0,
-        manual_scenario_tag: Optional[str] = None,
-    ) -> FusedDecision:
-        """
-        Calculates unified multimodal threat score and arbitration decision.
-        """
-        now = video.timestamp
+        window_seconds=5,
+        alert_threshold=0.40,
+        high_threshold=0.70
+    ):
+        self.window_seconds = window_seconds
+        self.alert_threshold = alert_threshold
+        self.high_threshold = high_threshold
 
-        # 1. Check for immediate Covert Distress Gestures
-        has_gesture = gesture is not None and gesture.detected
-        is_duress = gesture is not None and gesture.is_duress
+        self.weights = {
+            "video": 0.30,
+            "audio": 0.30,
+            "gesture": 0.15,
+            "suspicious": 0.25
+        }
 
-        # 2. Evaluate Context Filter (Anti-False-Alarm Suppressor)
-        filter_res: FilterResult = self.context_filter.evaluate(
-            video=video,
-            audio=audio,
-            proximity_duration_sec=proximity_duration_sec,
-            manual_override_tag=manual_scenario_tag,
+        self.events = defaultdict(list)
+        self.lock = Lock()
+
+    @staticmethod
+    def now():
+        return datetime.now(timezone.utc)
+
+    def normalize_risk(self, modality, label, risk_score=None):
+
+        label = str(label).lower().strip()
+
+        # Explicit risk scores supplied by trusted model adapters
+        if risk_score is not None:
+            return max(0.0, min(1.0, float(risk_score)))
+
+        # Video model
+        if modality == "video":
+            if label in ("violence", "violent", "fighting"):
+                return 1.0
+            if label in ("nonviolence", "non-violence", "normal"):
+                return 0.0
+
+        # Suspicious activity model
+        if modality == "suspicious":
+            if label in ("fighting", "phone_snatching"):
+                return 1.0
+            if label in ("runing", "running"):
+                return 0.15
+
+        # Gesture model
+        if modality == "gesture":
+            if label in ("sos", "help", "emergency"):
+                return 1.0
+
+        # Audio model
+        if modality == "audio":
+            if label in (
+                "scream", "screaming", "help",
+                "distress", "emergency"
+            ):
+                return 0.9
+
+        # Unknown classes are not treated as danger.
+        return 0.0
+
+    def add_prediction(
+        self,
+        modality,
+        label,
+        confidence,
+        risk_score=None,
+        timestamp=None,
+        details=None
+    ):
+
+        if modality not in self.weights:
+            raise ValueError(f"Unknown modality: {modality}")
+
+        confidence = float(confidence)
+
+        if not 0.0 <= confidence <= 1.0:
+            raise ValueError("Confidence must be between 0 and 1")
+
+        risk = self.normalize_risk(
+            modality,
+            label,
+            risk_score
         )
 
-        # If benign activity detected AND no covert gesture exists, suppress immediately
-        if filter_res.is_suppressed and not has_gesture:
-            return FusedDecision(
-                fused_score=0.04,
-                w_video=0.5,
-                w_audio=0.5,
-                is_suppressed=True,
-                suppression_reason=filter_res.reason,
-                covert_sos_detected=False,
-                duress_sos_detected=False,
-                stalker_alert=False,
-                confidence=filter_res.confidence,
-                timestamp=now,
+        event_time = timestamp or self.now()
+
+        event = {
+            "modality": modality,
+            "label": str(label),
+            "confidence": confidence,
+            "risk_score": risk,
+            "timestamp": event_time,
+            "details": details or {}
+        }
+
+        with self.lock:
+            self.events[modality].append(event)
+            self._remove_expired()
+
+        return self.evaluate()
+
+    def _remove_expired(self):
+
+        cutoff = self.now() - timedelta(
+            seconds=self.window_seconds
+        )
+
+        for modality in self.events:
+            self.events[modality] = [
+                event
+                for event in self.events[modality]
+                if event["timestamp"] >= cutoff
+            ]
+
+    def evaluate(self):
+
+        with self.lock:
+
+            self._remove_expired()
+
+            active = {}
+
+            for modality, predictions in self.events.items():
+
+                if not predictions:
+                    continue
+
+                # Use the strongest recent evidence per modality.
+                active[modality] = max(
+                    predictions,
+                    key=lambda event: (
+                        event["risk_score"] *
+                        event["confidence"]
+                    )
+                )
+
+            if not active:
+                return self._result(
+                    0.0, "LOW", [], "No model evidence"
+                )
+
+            numerator = 0.0
+            denominator = 0.0
+
+            for modality, event in active.items():
+
+                weight = self.weights[modality]
+
+                evidence = (
+                    event["risk_score"] *
+                    event["confidence"]
+                )
+
+                numerator += weight * evidence
+                denominator += weight
+
+            risk = numerator / denominator if denominator else 0.0
+
+            positive = [
+                event for event in active.values()
+                if event["risk_score"] >= 0.5
+                and event["confidence"] >= 0.50
+            ]
+
+            # Independent modalities provide corroboration.
+            corroborated = len(positive) >= 2
+
+            if risk >= self.high_threshold and corroborated:
+                level = "HIGH"
+                message = "Multiple modalities indicate elevated risk"
+
+            elif risk >= self.alert_threshold:
+                level = "MEDIUM"
+                message = "Potentially suspicious activity; review required"
+
+            else:
+                level = "LOW"
+                message = "No strong combined risk evidence"
+
+            return self._result(
+                risk,
+                level,
+                list(active.values()),
+                message,
+                corroborated
             )
 
-        # 3. Compute Environmental Noise-Aware Dynamic Weights
-        # w_vid = alpha + (1 - alpha) * N_env
-        # w_aud = (1 - alpha) * (1 - N_env)
-        # Note: w_vid + w_aud == 1.0 always
-        n_env = max(0.0, min(1.0, audio.noise_level))
-        w_vid = self.alpha + (1.0 - self.alpha) * n_env
-        w_aud = (1.0 - self.alpha) * (1.0 - n_env)
+    @staticmethod
+    def _result(
+        risk,
+        level,
+        evidence,
+        message,
+        corroborated=False
+    ):
 
-        # 4. Compute Fused Threat Score
-        base_fused = (w_vid * video.violence_score) + (w_aud * audio.distress_score)
-
-        # Cross-modal synergy boost: if both video and audio independently indicate violence
-        if video.violence_score > 0.60 and audio.distress_score > 0.55:
-            synergy_boost = 0.20
-            fused_score = min(1.0, base_fused + synergy_boost)
-        else:
-            fused_score = base_fused
-
-        # Covert Gesture Override
-        if is_duress:
-            fused_score = 0.99
-        elif has_gesture:
-            fused_score = max(fused_score, 0.76)
-        elif stalker_alert:
-            fused_score = max(fused_score, 0.70)
-
-        return FusedDecision(
-            fused_score=round(fused_score, 4),
-            w_video=round(w_vid, 4),
-            w_audio=round(w_aud, 4),
-            is_suppressed=False,
-            suppression_reason="Incident threat confirmed.",
-            covert_sos_detected=has_gesture,
-            duress_sos_detected=is_duress,
-            stalker_alert=stalker_alert,
-            confidence=0.92,
-            timestamp=now,
-        )
+        return {
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "risk_score": round(risk, 4),
+            "risk_percentage": round(risk * 100, 2),
+            "risk_level": level,
+            "message": message,
+            "corroborated": corroborated,
+            "evidence": [
+                {
+                    "modality": event["modality"],
+                    "label": event["label"],
+                    "confidence": event["confidence"],
+                    "risk_score": event["risk_score"]
+                }
+                for event in evidence
+            ],
+            "alert": level in ("MEDIUM", "HIGH"),
+            "requires_human_confirmation": level in (
+                "MEDIUM", "HIGH"
+            ),
+            "hardware_activation_authorized": False
+        }

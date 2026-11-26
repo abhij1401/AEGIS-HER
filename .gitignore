@@ -11,3 +11,15 @@ data/vault_storage/*
 !data/vault_storage/.gitkeep
 Protecting-Women-from-Safety-Threats-Using-Computer-Vision/
 
+
+# Local datasets - never upload raw or processed datasets
+datasets/
+
+# Local database records
+data/*.db
+
+# Evaluation outputs (review before committing)
+*_evaluation_results.csv
+
+# Temporary files
+*.log

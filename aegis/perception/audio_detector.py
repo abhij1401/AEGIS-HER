@@ -1,145 +1,351 @@
-"""
-AEGIS-HER Audio Perception & Acoustic Distress Analyzer
-Member 1: Perception Engine
-Detects screams, shrieks, and violent shouting from 16 kHz microphone streams.
-Calculates environmental noise floor (N_env) to dynamically calibrate sensor fusion weights.
-"""
 
-import math
+import json
 import time
-from collections import deque
-from dataclasses import dataclass
-from typing import Deque, List, Optional
+import argparse
+from pathlib import Path
+
+import librosa
+import numpy as np
+import torch
+import torch.nn as nn
 
 
-@dataclass
-class AudioFeature:
-    distress_score: float       # [0.0 - 1.0] Scream / shriek confidence
-    noise_level: float          # [0.0 - 1.0] Ambient environmental noise floor (N_env)
-    is_screaming: bool          # Boolean threshold flag
-    snr_db: float               # Signal-to-noise ratio in decibels
-    heavy_model_executed: bool  # True if audio classifier ran
-    timestamp: float            # Epoch seconds
+# =====================================================
+# PATHS AND CONFIGURATION
+# =====================================================
+
+ROOT = Path(__file__).resolve().parents[2]
+
+MODEL_PATH = ROOT / "models/audio/audio_model.pth"
+LABELS_PATH = ROOT / "models/audio/labels.json"
+
+SAMPLE_RATE = 16000
+DURATION = 5.0
+SAMPLES = int(SAMPLE_RATE * DURATION)
+
+N_MELS = 64
+N_FFT = 1024
+HOP_LENGTH = 256
+SILENCE_TOP_DB = 30
+
+DEVICE = torch.device("cpu")
 
 
-class AudioDetector:
-    """
-    16 kHz acoustic distress sensor with noise-floor tracking.
-    Differentiates between broadband urban street noise and high-pitched human distress screams.
-    """
+# =====================================================
+# AUDIO CNN - SAME AS TRAINING ARCHITECTURE
+# =====================================================
 
-    def __init__(
-        self,
-        sample_rate: int = 16000,
-        distress_threshold: float = 0.60,
-        noise_ema_alpha: float = 0.05,
-    ):
-        self.sample_rate = sample_rate
-        self.distress_threshold = distress_threshold
-        self.noise_ema_alpha = noise_ema_alpha
+class AudioCNN(nn.Module):
 
-        # Adaptive ambient noise floor tracking (exponential moving average)
-        self._ambient_noise_floor: float = 0.15
-        self._recent_energies: Deque[float] = deque(maxlen=60)
+    def __init__(self, num_classes):
 
-        # Performance counters
-        self.samples_processed = 0
-        self.heavy_inferences = 0
+        super().__init__()
 
-    def process_chunk(
-        self,
-        raw_samples: Optional[List[float]] = None,
-        synthetic_rms: Optional[float] = None,
-        synthetic_scream_ratio: Optional[float] = None,
-        synthetic_ambient_noise: Optional[float] = None,
-    ) -> AudioFeature:
-        """
-        Processes an audio buffer or synthetic values during benchmark testing.
-        Args:
-            raw_samples: List of normalized audio amplitudes [-1.0, 1.0].
-            synthetic_rms: Pre-computed Root-Mean-Square acoustic energy.
-            synthetic_scream_ratio: Energy concentration in 1.5 - 4 kHz band.
-            synthetic_ambient_noise: External street noise override [0.0 - 1.0].
-        """
-        self.samples_processed += 1
-        now = time.time()
+        self.features = nn.Sequential(
+            nn.Conv2d(1, 16, 3, padding=1),
+            nn.BatchNorm2d(16),
+            nn.ReLU(),
+            nn.MaxPool2d(2),
 
-        # Step 1: Compute Root-Mean-Square (RMS) Energy
-        if synthetic_rms is not None:
-            rms_energy = max(0.0, min(1.0, synthetic_rms))
-        elif raw_samples and len(raw_samples) > 0:
-            sum_squares = sum(s * s for s in raw_samples)
-            rms_energy = min(1.0, math.sqrt(sum_squares / len(raw_samples)) * 3.0)
-        else:
-            rms_energy = 0.08
+            nn.Conv2d(16, 32, 3, padding=1),
+            nn.BatchNorm2d(32),
+            nn.ReLU(),
+            nn.MaxPool2d(2),
 
-        # Step 2: Track Ambient Noise Floor
-        if synthetic_ambient_noise is not None:
-            self._ambient_noise_floor = synthetic_ambient_noise
-        else:
-            # Update baseline noise tracking during calm intervals
-            if rms_energy < 0.35:
-                self._ambient_noise_floor = (
-                    (1.0 - self.noise_ema_alpha) * self._ambient_noise_floor
-                    + self.noise_ema_alpha * rms_energy
-                )
+            nn.Conv2d(32, 64, 3, padding=1),
+            nn.BatchNorm2d(64),
+            nn.ReLU(),
 
-        noise_level = max(0.05, min(0.95, self._ambient_noise_floor))
-
-        # Compute Signal-to-Noise Ratio (SNR) in dB
-        snr_ratio = max(1e-4, rms_energy) / max(1e-4, noise_level)
-        snr_db = round(10.0 * math.log10(snr_ratio), 1)
-
-        # Step 3: Gated Execution - Skip deep audio classifier if RMS is below noise threshold
-        if rms_energy < noise_level * 1.3:
-            return AudioFeature(
-                distress_score=round(rms_energy * 0.1, 4),
-                noise_level=round(noise_level, 4),
-                is_screaming=False,
-                snr_db=snr_db,
-                heavy_model_executed=False,
-                timestamp=now,
-            )
-
-        # Step 4: Spectral Scream Band Analysis (1.5 kHz - 4.5 kHz)
-        self.heavy_inferences += 1
-        if synthetic_scream_ratio is not None:
-            scream_band_energy = max(0.0, min(1.0, synthetic_scream_ratio))
-        elif raw_samples and len(raw_samples) > 64:
-            scream_band_energy = self._estimate_scream_formants(raw_samples)
-        else:
-            scream_band_energy = 0.2
-
-        # Distress Formulation:
-        # High RMS over noise floor + concentrated high-pitch spectral peak
-        snr_factor = min(1.0, max(0.0, snr_db / 20.0))
-        raw_distress = (0.35 * rms_energy) + (0.50 * scream_band_energy) + (0.15 * snr_factor)
-
-        # Dampen if environmental noise floor is extremely high (prevents traffic false triggers)
-        distress_score = max(0.0, min(1.0, raw_distress))
-        is_screaming = distress_score >= self.distress_threshold
-
-        return AudioFeature(
-            distress_score=round(distress_score, 4),
-            noise_level=round(noise_level, 4),
-            is_screaming=is_screaming,
-            snr_db=snr_db,
-            heavy_model_executed=True,
-            timestamp=now,
+            nn.AdaptiveAvgPool2d((1, 1))
         )
 
-    def _estimate_scream_formants(self, samples: List[float]) -> float:
-        """
-        Estimates energy in the 1.5 kHz - 4 kHz band using zero-crossing rate
-        and high-pass energy ratio as a proxy for fast edge inference.
-        """
-        zc_count = 0
-        for i in range(1, len(samples)):
-            if (samples[i] >= 0 and samples[i - 1] < 0) or (samples[i] < 0 and samples[i - 1] >= 0):
-                zc_count += 1
+        self.classifier = nn.Sequential(
+            nn.Flatten(),
+            nn.Dropout(0.3),
+            nn.Linear(64, 64),
+            nn.ReLU(),
+            nn.Linear(64, num_classes)
+        )
 
-        zero_crossing_rate = zc_count / len(samples)
-        # Screams have high ZCR corresponding to 1500-4000 Hz in 16 kHz stream (ZCR ~ 0.18 - 0.45)
-        if 0.18 <= zero_crossing_rate <= 0.50:
-            return min(1.0, zero_crossing_rate * 2.2)
-        return 0.15
+    def forward(self, x):
+        return self.classifier(self.features(x))
+
+
+# =====================================================
+# AUDIO DETECTOR
+# =====================================================
+
+class AudioDetector:
+
+    def __init__(self):
+
+        if not MODEL_PATH.exists():
+            raise FileNotFoundError(
+                f"Audio model not found: {MODEL_PATH}"
+            )
+
+        if not LABELS_PATH.exists():
+            raise FileNotFoundError(
+                f"Audio labels not found: {LABELS_PATH}"
+            )
+
+        with open(LABELS_PATH, "r") as f:
+            self.labels = json.load(f)
+
+        if isinstance(self.labels, dict):
+            self.labels = [
+                label
+                for label, index in sorted(
+                    self.labels.items(),
+                    key=lambda item: item[1]
+                )
+            ]
+
+        self.model = AudioCNN(
+            num_classes=len(self.labels)
+        ).to(DEVICE)
+
+        checkpoint = torch.load(
+            MODEL_PATH,
+            map_location=DEVICE,
+            weights_only=True
+        )
+
+        self.model.load_state_dict(
+            checkpoint,
+            strict=True
+        )
+
+        self.model.eval()
+
+        print("[PASS] Audio model loaded successfully.")
+        print(f"[INFO] Classes: {len(self.labels)}")
+        print(f"[INFO] Device: {DEVICE}")
+
+    # -------------------------------------------------
+    # AUDIO PREPROCESSING
+    # -------------------------------------------------
+
+    def preprocess_audio(self, audio):
+
+        audio = np.asarray(audio, dtype=np.float32)
+
+        if audio.ndim != 1:
+            raise ValueError(
+                "Audio must be mono (one-dimensional)."
+            )
+
+        if audio.size == 0:
+            raise ValueError("Audio is empty.")
+
+        if not np.all(np.isfinite(audio)):
+            raise ValueError("Audio contains invalid values.")
+
+        # Remove silence
+        trimmed, _ = librosa.effects.trim(
+            audio,
+            top_db=SILENCE_TOP_DB
+        )
+
+        if trimmed.size > 0:
+            audio = trimmed
+
+        # Standardize to five seconds
+        if len(audio) > SAMPLES:
+            audio = audio[:SAMPLES]
+
+        elif len(audio) < SAMPLES:
+            audio = np.pad(
+                audio,
+                (0, SAMPLES - len(audio)),
+                mode="constant"
+            )
+
+        # Extract Log-Mel spectrogram
+        mel = librosa.feature.melspectrogram(
+            y=audio,
+            sr=SAMPLE_RATE,
+            n_fft=N_FFT,
+            hop_length=HOP_LENGTH,
+            n_mels=N_MELS,
+            power=2.0
+        )
+
+        log_mel = librosa.power_to_db(
+            mel,
+            ref=np.max
+        )
+
+        # EXACT normalization used during training
+        log_mel = (
+            log_mel - log_mel.mean()
+        ) / (
+            log_mel.std() + 1e-6
+        )
+
+        return log_mel.astype(np.float32)
+
+    # -------------------------------------------------
+    # PREDICTION FROM WAVEFORM
+    # -------------------------------------------------
+
+    def predict_waveform(
+        self,
+        audio,
+        sample_rate=SAMPLE_RATE
+    ):
+
+        start = time.perf_counter()
+
+        # Resample and convert to mono
+        audio = librosa.resample(
+            np.asarray(audio, dtype=np.float32),
+            orig_sr=sample_rate,
+            target_sr=SAMPLE_RATE
+        )
+
+        features = self.preprocess_audio(audio)
+
+        tensor = torch.from_numpy(
+            features
+        ).unsqueeze(0).unsqueeze(0).to(DEVICE)
+
+        with torch.no_grad():
+
+            output = self.model(tensor)
+
+            probabilities = torch.softmax(
+                output,
+                dim=1
+            )[0]
+
+            confidence, prediction = torch.max(
+                probabilities,
+                dim=0
+            )
+
+        predicted_index = prediction.item()
+
+        label = self.labels[predicted_index]
+
+        top_values, top_indices = torch.topk(
+            probabilities,
+            k=min(3, len(self.labels))
+        )
+
+        top_predictions = [
+            {
+                "label": self.labels[index],
+                "confidence": round(value.item(), 4)
+            }
+            for value, index in zip(
+                top_values,
+                top_indices
+            )
+        ]
+
+        latency = (
+            time.perf_counter() - start
+        ) * 1000
+
+        return {
+            "modality": "audio",
+            "label": label,
+            "confidence": round(confidence.item(), 4),
+
+            # ESC-50 classification is not a calibrated
+            # emergency-risk detector.
+            "risk_score": 0.0,
+
+            "timestamp": time.time(),
+            "latency_ms": round(latency, 2),
+
+            "details": {
+                "top_predictions": top_predictions,
+                "sample_rate": SAMPLE_RATE,
+                "duration_seconds": DURATION,
+                "model": "ESC-50 AudioCNN",
+                "risk_assessment": "not_available"
+            }
+        }
+
+    # -------------------------------------------------
+    # PREDICTION FROM AUDIO FILE
+    # -------------------------------------------------
+
+    def predict_file(self, file_path):
+
+        file_path = Path(file_path)
+
+        if not file_path.exists():
+            raise FileNotFoundError(
+                f"Audio file not found: {file_path}"
+            )
+
+        audio, sr = librosa.load(
+            str(file_path),
+            sr=SAMPLE_RATE,
+            mono=True
+        )
+
+        result = self.predict_waveform(
+            audio,
+            sample_rate=sr
+        )
+
+        result["details"]["source_file"] = str(file_path)
+
+        return result
+
+
+# =====================================================
+# COMMAND LINE TEST
+# =====================================================
+
+def main():
+
+    parser = argparse.ArgumentParser(
+        description="AEGIS-HER Audio Detector"
+    )
+
+    parser.add_argument(
+        "audio_file",
+        type=str,
+        help="Path to an audio file"
+    )
+
+    args = parser.parse_args()
+
+    detector = AudioDetector()
+
+    result = detector.predict_file(
+        args.audio_file
+    )
+
+    print("\n========== AUDIO DETECTION RESULT ==========")
+
+    print("Prediction:", result["label"])
+
+    print(
+        "Confidence:",
+        f"{result['confidence']:.2%}"
+    )
+
+    print(
+        "Inference latency:",
+        f"{result['latency_ms']:.2f} ms"
+    )
+
+    print("\nTop predictions:")
+
+    for item in result["details"]["top_predictions"]:
+        print(
+            f"{item['label']}: "
+            f"{item['confidence']:.2%}"
+        )
+
+    print("\n============================================")
+
+
+if __name__ == "__main__":
+    main()

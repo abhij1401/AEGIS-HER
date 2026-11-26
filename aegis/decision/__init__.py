@@ -1,21 +1,40 @@
 """
-Decision & Privacy Engine - Member 2
-Multimodal Sensor Fusion, Anti-False-Alarm Filtering, Severity Hierarchy & Stalker Tracking
-"""
+AEGIS-HER Decision Layer
 
-from .context_filter import ContextFilter, BenignActivityType
-from .fusion_engine import FusionEngine, FusedDecision
-from .severity_rules import SeverityLevel, SeverityClassifier, SeverityDecision
-from .stalker_tracker import StalkerTracker, EphemeralPersonTrack
+Responsible for:
+- Context filtering
+- Severity assessment
+- Repeated suspicious behaviour tracking
+- Multimodal prediction fusion
+"""
 
 __all__ = [
     "ContextFilter",
     "BenignActivityType",
-    "FusionEngine",
-    "FusedDecision",
-    "SeverityLevel",
-    "SeverityClassifier",
-    "SeverityDecision",
+    "SeverityRules",
     "StalkerTracker",
-    "EphemeralPersonTrack",
+    "MultimodalFusion",
 ]
+
+
+def __getattr__(name):
+    if name in ("ContextFilter", "BenignActivityType"):
+        from .context_filter import ContextFilter, BenignActivityType
+        return {
+            "ContextFilter": ContextFilter,
+            "BenignActivityType": BenignActivityType,
+        }[name]
+
+    if name == "SeverityRules":
+        from .severity_rules import SeverityRules
+        return SeverityRules
+
+    if name == "StalkerTracker":
+        from .stalker_tracker import StalkerTracker
+        return StalkerTracker
+
+    if name == "MultimodalFusion":
+        from .fusion_engine import MultimodalFusion
+        return MultimodalFusion
+
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

@@ -1,65 +1,75 @@
-"""
-Unit Tests for Multimodal Decision Fusion & Context Filter
-"""
 
-import sys
-import unittest
-from pathlib import Path
+import pytest
 
-# Add project root to sys.path
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-
-from aegis.decision.context_filter import BenignActivityType, ContextFilter
-from aegis.decision.fusion_engine import FusionEngine
-from aegis.decision.severity_rules import SeverityClassifier, SeverityLevel
-from aegis.perception.audio_detector import AudioDetector
-from aegis.perception.video_detector import VideoDetector
+from aegis.decision.fusion_engine import MultimodalFusion
 
 
-class TestDecisionFusion(unittest.TestCase):
-    def setUp(self):
-        self.video_det = VideoDetector()
-        self.audio_det = AudioDetector()
-        self.fusion = FusionEngine()
-        self.context_filter = ContextFilter()
-
-    def test_dancing_suppression(self):
-        vf = self.video_det.process_frame(synthetic_motion=0.80, synthetic_pattern="dancing")
-        af = self.audio_det.process_chunk(synthetic_rms=0.35, synthetic_ambient_noise=0.20)
-
-        filter_res = self.context_filter.evaluate(vf, af)
-        self.assertTrue(filter_res.is_suppressed)
-        self.assertEqual(filter_res.activity_type, BenignActivityType.DANCING)
-
-        fused = self.fusion.fuse(vf, af)
-        self.assertTrue(fused.is_suppressed)
-
-        sev = SeverityClassifier.classify(fused)
-        self.assertEqual(sev.level, SeverityLevel.LEVEL_0_BENIGN)
-
-    def test_violent_struggle_escalation(self):
-        vf = self.video_det.process_frame(synthetic_motion=0.90, synthetic_pattern="struggle")
-        af = self.audio_det.process_chunk(synthetic_rms=0.85, synthetic_scream_ratio=0.88)
-
-        fused = self.fusion.fuse(vf, af)
-        self.assertFalse(fused.is_suppressed)
-        self.assertGreaterEqual(fused.fused_score, 0.85)
-
-        sev = SeverityClassifier.classify(fused)
-        self.assertEqual(sev.level, SeverityLevel.LEVEL_3_CRITICAL)
-
-    def test_noise_weight_adaptation(self):
-        # Quiet environment
-        af_quiet = self.audio_det.process_chunk(synthetic_rms=0.10, synthetic_ambient_noise=0.0)
-        vf = self.video_det.process_frame(synthetic_motion=0.20)
-        fused_quiet = self.fusion.fuse(vf, af_quiet)
-        self.assertAlmostEqual(fused_quiet.w_video + fused_quiet.w_audio, 1.0, places=3)
-
-        # Extremely noisy street environment -> should trust video more
-        af_noisy = self.audio_det.process_chunk(synthetic_rms=0.85, synthetic_ambient_noise=0.90)
-        fused_noisy = self.fusion.fuse(vf, af_noisy)
-        self.assertGreater(fused_noisy.w_video, fused_quiet.w_video)
+@pytest.fixture
+def fusion():
+    return MultimodalFusion()
 
 
-if __name__ == "__main__":
-    unittest.main()
+def test_initial_state(fusion):
+    result = fusion.evaluate()
+
+    assert result["risk_level"] == "LOW"
+    assert result["alert"] is False
+    assert result["hardware_activation_authorized"] is False
+
+
+def test_video_prediction(fusion):
+    result = fusion.add_prediction(
+        "video", "violence", 0.90
+    )
+
+    assert result["risk_score"] > 0
+    assert result["risk_level"] == "MEDIUM"
+    assert result["alert"] is True
+
+
+def test_two_modalities_produce_high_risk(fusion):
+    fusion.add_prediction("video", "violence", 0.90)
+
+    result = fusion.add_prediction(
+        "audio", "scream", 0.85
+    )
+
+    assert result["risk_level"] == "HIGH"
+    assert result["corroborated"] is True
+
+
+def test_all_four_modalities(fusion):
+    fusion.add_prediction("video", "violence", 0.90)
+    fusion.add_prediction("audio", "scream", 0.85)
+    fusion.add_prediction("gesture", "sos", 0.95)
+
+    result = fusion.add_prediction(
+        "suspicious", "fighting", 0.90
+    )
+
+    assert result["risk_level"] == "HIGH"
+    assert len(result["evidence"]) == 4
+    assert result["corroborated"] is True
+
+
+def test_hardware_never_activates_automatically(fusion):
+    fusion.add_prediction("video", "violence", 0.99)
+    result = fusion.add_prediction("audio", "scream", 0.99)
+
+    assert result["hardware_activation_authorized"] is False
+    assert result["requires_human_confirmation"] is True
+
+
+def test_invalid_modality(fusion):
+    with pytest.raises(ValueError):
+        fusion.add_prediction("unknown", "danger", 0.90)
+
+
+def test_invalid_confidence(fusion):
+    with pytest.raises(ValueError):
+        fusion.add_prediction("video", "violence", 1.5)
+
+
+def test_confidence_cannot_be_negative(fusion):
+    with pytest.raises(ValueError):
+        fusion.add_prediction("video", "violence", -0.1)

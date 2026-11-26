@@ -1,50 +1,82 @@
-"""
-Unit Tests for Covert Hand Gesture FSM
-"""
 
-import sys
-import unittest
-from pathlib import Path
+import pytest
 
-# Add project root to sys.path
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-
-from aegis.perception.gesture_fsm import (
-    GestureFSM,
-    GesturePhase,
-    create_synthetic_landmarks,
-)
+from aegis.perception.gesture_fsm import GestureFSM, GestureState
 
 
-class TestGestureFSM(unittest.TestCase):
-    def setUp(self):
-        self.fsm = GestureFSM(min_duration=0.0, max_duration=3.0)
-
-    def test_complete_signal_for_help_sequence(self):
-        # Phase 1: Open Palm
-        lm1 = create_synthetic_landmarks(GesturePhase.PHASE_1_OPEN_PALM)
-        e1 = self.fsm.update(lm1)
-        self.assertFalse(e1.detected)
-        self.assertEqual(self.fsm.current_phase, GesturePhase.PHASE_1_OPEN_PALM)
-
-        # Phase 2: Thumb Tuck
-        lm2 = create_synthetic_landmarks(GesturePhase.PHASE_2_THUMB_TUCK)
-        e2 = self.fsm.update(lm2)
-        self.assertFalse(e2.detected)
-        self.assertEqual(self.fsm.current_phase, GesturePhase.PHASE_2_THUMB_TUCK)
-
-        # Phase 3: Trapped Fist
-        lm3 = create_synthetic_landmarks(GesturePhase.PHASE_3_TRAPPED_FIST)
-        e3 = self.fsm.update(lm3)
-        self.assertTrue(e3.detected)
-        self.assertFalse(e3.is_duress)
-        self.assertGreaterEqual(e3.confidence, 0.90)
-
-    def test_idle_when_no_landmarks(self):
-        e = self.fsm.update(None)
-        self.assertFalse(e.detected)
-        self.assertEqual(self.fsm.current_phase, GesturePhase.IDLE)
+def test_initial_state():
+    fsm = GestureFSM()
+    assert fsm.state == GestureState.IDLE
 
 
-if __name__ == "__main__":
-    unittest.main()
+def test_start_monitoring():
+    fsm = GestureFSM()
+    fsm.start_monitoring()
+    assert fsm.state == GestureState.MONITORING
+
+
+def test_stop_monitoring():
+    fsm = GestureFSM()
+    fsm.start_monitoring()
+    fsm.stop_monitoring()
+    assert fsm.state == GestureState.IDLE
+
+
+@pytest.mark.parametrize("gesture", ["SOS", "HELP", "EMERGENCY"])
+def test_emergency_gesture(gesture):
+    fsm = GestureFSM()
+    fsm.start_monitoring()
+    fsm.process_gesture(gesture)
+    assert fsm.state == GestureState.EMERGENCY
+
+
+@pytest.mark.parametrize("gesture", ["NORMAL", "UNKNOWN"])
+def test_normal_gesture(gesture):
+    fsm = GestureFSM()
+    fsm.start_monitoring()
+    fsm.process_gesture(gesture)
+    assert fsm.state == GestureState.MONITORING
+
+
+def test_emergency_persists_until_manual_reset():
+    fsm = GestureFSM()
+    fsm.start_monitoring()
+    fsm.process_gesture("SOS")
+    fsm.process_gesture("NORMAL")
+
+    assert fsm.state == GestureState.EMERGENCY
+
+    fsm.reset_emergency()
+    assert fsm.state == GestureState.IDLE
+
+
+def test_hardware_never_automatically_authorized():
+    fsm = GestureFSM()
+    fsm.start_monitoring()
+    fsm.process_gesture("SOS")
+
+    assert fsm.hardware_activation_authorized is False
+
+
+def test_none_gesture_raises_error():
+    fsm = GestureFSM()
+    fsm.start_monitoring()
+
+    with pytest.raises(ValueError):
+        fsm.process_gesture(None)
+
+
+def test_sos_ignored_while_idle():
+    fsm = GestureFSM()
+    fsm.process_gesture("SOS")
+
+    assert fsm.state == GestureState.IDLE
+
+
+def test_emergency_cannot_be_stopped_by_stop_monitoring():
+    fsm = GestureFSM()
+    fsm.start_monitoring()
+    fsm.process_gesture("SOS")
+    fsm.stop_monitoring()
+
+    assert fsm.state == GestureState.EMERGENCY

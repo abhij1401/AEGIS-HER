@@ -1,0 +1,55 @@
+{
+    "test_accuracy": 0.6515151515151515,
+    "test_loss": 1.6383954380810457,
+    "best_validation_accuracy": 0.9423868312757202,
+    "classification_report": {
+        "fighting": {
+            "precision": 0.5384615384615384,
+            "recall": 0.5833333333333334,
+            "f1-score": 0.56,
+            "support": 396.0
+        },
+        "phone_snatching": {
+            "precision": 0.6477541371158393,
+            "recall": 0.6919191919191919,
+            "f1-score": 0.6691086691086691,
+            "support": 396.0
+        },
+        "runing": {
+            "precision": 0.8005952380952381,
+            "recall": 0.6792929292929293,
+            "f1-score": 0.7349726775956285,
+            "support": 396.0
+        },
+        "accuracy": 0.6515151515151515,
+        "macro avg": {
+            "precision": 0.6622703045575387,
+            "recall": 0.6515151515151515,
+            "f1-score": 0.6546937822347658,
+            "support": 1188.0
+        },
+        "weighted avg": {
+            "precision": 0.6622703045575385,
+            "recall": 0.6515151515151515,
+            "f1-score": 0.6546937822347658,
+            "support": 1188.0
+        }
+    },
+    "confusion_matrix": [
+        [
+            231,
+            98,
+            67
+        ],
+        [
+            122,
+            274,
+            0
+        ],
+        [
+            76,
+            51,
+            269
+        ]
+    ]
+}
