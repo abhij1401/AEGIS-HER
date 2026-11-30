@@ -1,126 +1,290 @@
-# AEGIS-HER: Autonomous Surveillance & Cryptographic Defense Matrix
-> *"See the threat without exposing the people"*  
-> **Tactical Defense Core // Autonomous Privacy-Preserving Surveillance Infrastructure**
+# AEGIS-HER
+### Autonomous Privacy-Preserving Surveillance & Cryptographic Evidence System
+> **“See the threat without exposing the people.”**
 
-[![Platform](https://img.shields.io/badge/Platform-Edge%20AI%20%2F%20Python%203.10%2B-blue.svg)]()
-[![Security](https://img.shields.io/badge/Security-AES--256--GCM%20%7C%20Shamir%20Quorum%20(2--of--3)-red.svg)]()
-[![Compliance](https://img.shields.io/badge/Compliance-DPDP%20Act%202023%20%7C%20Sec%2065B%20IEA-emerald.svg)]()
-[![UI Vibe](https://img.shields.io/badge/HUD-Tony%20Stark%20%2F%20JARVIS%20Tactical%20HUD-cyan.svg)]()
+AEGIS-HER is a multimodal, privacy-focused surveillance and emergency-response prototype. It combines video, audio, hand-gesture and suspicious-activity analysis to identify potentially dangerous situations, assess risk, and support human responders with protected incident evidence.
 
----
-
-## ⚡ Executive Overview (In Plain Words)
-
-Surveillance cameras in public areas pose an ethical dilemma:
-- **Traditional CCTV cameras record everyone 24/7**, storing hours of private lives on vulnerable drives.
-- **Mobile SOS panic apps fail during real violent encounters**, because an assailant will never let a victim pull out her phone, unlock it, and dial emergency numbers.
-
-**AEGIS-HER eliminates both problems with one breakthrough rule: *"See the threat without exposing the people."***
-
-AEGIS-HER processes video and audio directly in temporary RAM on the edge camera (discarding benign footage every 30 seconds). The second an emergency or covert signal is confirmed:
-1. The incident video is **instantly locked with military-grade AES-256-GCM encryption**.
-2. The key is **split into 3 mathematical puzzle pieces (Shamir's Secret Sharing)** across Police, Community Responders, and Family Guardians.
-3. **No single entity can unlock the footage alone**; it requires at least 2 independent parties to approve.
-4. Innocent bystanders have their faces and bodies **verifiably blurred** while preserving an **immutable SHA-256 Merkle Ledger and Section 65B court evidence certificate**.
+The system is designed around edge-oriented processing, context-aware decisions, encrypted evidence storage, and controlled access. It is an academic prototype and decision-support system; it is not a certified emergency service or a replacement for human assessment.
 
 ---
 
-## 🏛️ Project Architecture: 3 Independent Modules
+## Project overview
 
-This engineering project is structured into **3 executable modules**, allowing each course project and the major project to be evaluated, demonstrated, and run independently:
+AEGIS-HER brings together four perception inputs:
 
-| Module | Course / Scope | Standalone Runner | Core Focus |
-| :--- | :--- | :--- | :--- |
-| **Module 1: DM CP** | **Data Management Course Project** | `python run_dm.py` | Authenticated AES-256 encryption, Shamir 2-of-3 threshold quorum, Section 65B Merkle ledger, DPDP bystander blurring, and SQLite relational storage. |
-| **Module 2: DSA CP** | **Data Structures & Algorithms Course Project** | `python run_dsa.py` | 3-Phase Gesture FSM (DFA), Complete Binary Merkle Hash Tree, Circular Ring Buffer, Ephemeral Stalker TTL Hash Map, Lagrange Polynomial Interpolation, and Binary Min-Heap Priority Queue. |
-| **Module 3: Major Project** | **EDI / Final Major Project** | `python run_server.py`<br>`python demo_replay.py` | Unified end-to-end autonomous defense system with browser webcam node, Tony Stark HUD, F.R.I.D.A.Y. voice synthesis, mobile push alerts, and hardware expansion roadmap. |
+- **Video:** violence / non-violence classification from video frames.
+- **Audio:** environmental sound classification and audio-based distress cues.
+- **Hand gestures:** gesture classification and a rule-based multi-phase distress-gesture flow.
+- **Suspicious activity:** image-based classification of suspicious activity classes.
+
+The model outputs are normalized and passed to a multimodal fusion and severity-assessment layer. Context filtering helps reduce false alerts. When an incident requires review, the application can create an incident record, protect evidence using authenticated encryption, manage threshold key shares, maintain an integrity ledger, and notify responders.
+
+### High-level workflow
+
+1. **Capture:** receive camera frames and audio input.
+2. **Preprocess:** convert inputs into the formats expected by the individual models.
+3. **Inference:** run the available video, audio, gesture and suspicious-activity models.
+4. **Fusion and decision:** combine model evidence, apply context rules and calculate a risk/severity result.
+5. **Evidence protection:** encrypt incident evidence and manage access through a 2-of-3 Shamir secret-sharing workflow.
+6. **Integrity and privacy:** record audit information and apply bystander-redaction functionality.
+7. **Responder interface:** display incidents and provide review, alert and evidence-access workflows.
 
 ---
 
-## 📂 File System & Project Organization
+## Repository structure
+
+The tree below reflects the main source files and directories currently present in the repository. Runtime data, generated datasets and model artifacts may be created locally and are not all committed to Git.
 
 ```text
-
+AEGIS-HER/
+│
+├── aegis/
+│   ├── __init__.py
+│   │
+│   ├── perception/
+│   │   ├── __init__.py
+│   │   ├── audio_detector.py
+│   │   ├── video_detector.py
+│   │   ├── gesture_fsm.py
+│   │   ├── model_loader.py
+│   │   ├── unified_inference.py
+│   │   └── bus.py
+│   │
+│   ├── decision/
+│   │   ├── __init__.py
+│   │   ├── fusion_engine.py
+│   │   ├── context_filter.py
+│   │   ├── severity_rules.py
+│   │   └── stalker_tracker.py
+│   │
+│   ├── vault/
+│   │   ├── __init__.py
+│   │   ├── cipher.py
+│   │   ├── shamir.py
+│   │   ├── merkle_ledger.py
+│   │   └── bystander_blur.py
+│   │
+│   └── responder/
+│       ├── __init__.py
+│       ├── app.py
+│       ├── alerts.py
+│       ├── database.py
+│       └── templates/
+│           ├── index.html
+│           └── camera.html
+│
+├── data_preprocessing/
+│   ├── main_dataset_preprocessing.py
+│   ├── audio_preprocessing.py
+│   ├── video_preprocessing.py
+│   ├── gesture_preprocessing.py
+│   ├── train_audio_model.py
+│   ├── train_video_model.py
+│   ├── train_gesture_model.py
+│   └── train_suspicious_model.py
+│
+├── models/
+│   ├── audio/
+│   │   └── labels.json
+│   ├── video/
+│   │   └── labels.json
+│   ├── gesture/
+│   │   └── labels.json
+│   └── suspicious/
+│       └── labels.json
+│
+├── config.py
+├── requirements.txt
+├── run_server.py
+├── run_dm.py
+├── run_dsa.py
+├── live_camera_edge.py
+├── demo_replay.py
+├── create_samples.py
+├── evaluate_audio_model.py
+├── evaluate_video_model.py
+├── evaluate_gesture_model.py
+├── evaluate_suspicious_model.py
+├── PROJECT_DOCUMENTATION.md
+└── README.md
 ```
+
+### Main components
+
+| Component | Responsibility |
+|---|---|
+| `data_preprocessing/` | Dataset preparation, preprocessing pipelines and individual model-training scripts |
+| `models/` | Model-related assets and class-label mappings for each modality |
+| `aegis/perception/` | Sensor/model inference, gesture-state handling, model loading and event communication |
+| `aegis/decision/` | Multimodal fusion, context filtering, severity classification and repeated-behaviour tracking |
+| `aegis/vault/` | AES-GCM evidence encryption, Shamir key sharing, Merkle audit ledger and bystander redaction |
+| `aegis/responder/` | Web server, incident database, alert dispatch and dashboard templates |
+| `config.py` | Shared sensor, threshold, vault, alert and edge-node configuration |
 
 ---
 
-## 🚀 Execution Instructions
+## Academic project modules
 
-### 1. Run Module 1: Data Management (DM CP)
-Executes file encryption, Shamir key splitting, Merkle chaining, and SQLite persistence:
-```powershell
-python run_dm.py
+The repository also contains two standalone course-project demonstrations alongside the integrated EDI major project.
+
+| Module | Entry point | Scope |
+|---|---|---|
+| **DM Course Project** | `python run_dm.py` | Secure evidence storage, AES-GCM encryption, Shamir threshold access, integrity ledger, privacy redaction and SQLite persistence |
+| **DSA Course Project** | `python run_dsa.py` | Gesture finite-state machine, Merkle tree concepts, circular buffer, TTL-based tracking, polynomial interpolation and priority queue |
+| **EDI Major Project** | `python run_server.py` | Integrated perception, multimodal decision-making, evidence vault and responder dashboard |
+
+---
+
+## Technology stack
+
+- **Language:** Python
+- **Machine learning:** PyTorch, TorchAudio, ONNX / ONNX Runtime
+- **Computer vision:** OpenCV, MediaPipe, Pillow
+- **Audio processing:** Librosa, SoundFile
+- **Data processing:** NumPy, Pandas, SciPy, scikit-learn
+- **Backend / web:** Python HTTP service, Litestar and Uvicorn dependencies, HTML dashboard templates
+- **Database:** SQLite, SQLAlchemy, aiosqlite
+- **Security:** Cryptography, PyCryptodome
+- **Messaging:** ntfy and Telegram alert integrations; NATS dependency for event communication
+- **Testing:** pytest and pytest-asyncio
+
+The installed and actively used components can vary by execution path. Refer to `requirements.txt` for the declared Python dependencies.
+
+---
+
+## Setup
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/abhij1401/AEGIS-HER.git
+cd AEGIS-HER
 ```
 
-### 2. Run Module 2: Data Structures & Algorithms (DSA CP)
-Executes FSM DFA state machine, Merkle tree $O(\log n)$ proofs, ring buffers, TTL hash map, Lagrange polynomial recovery, and priority queue benchmarks:
-```powershell
-python run_dsa.py
+### 2. Create and activate a virtual environment
+
+**Linux / macOS**
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
 ```
 
-### 3. Run Module 3: Major Project (EDI / Final Presentation)
-
-#### Interactive Multi-Device Demo:
-1. **Start the Tactical Core Server:**
-   ```powershell
-   python run_server.py
-   ```
-   *(Note your terminal output showing your machine's LAN IP, e.g. `http://192.168.89.124:8080`).*
-
-2. **Open Device 1 (Camera Node):**
-   Open Chrome/Edge on your laptop:
-   ```
-   http://localhost:8080/camera
-   ```
-   Click **"ENGAGE SENSORS & AI"**.
-
-3. **Open Device 2 (Field Responder Terminal or Phone):**
-   - On a phone or second device connected to the same Wi-Fi, open:
-     `http://<your-lan-ip>:8080` (or visit `https://ntfy.sh/aegis-tactical-alerts`).
-
-4. **Trigger the Live Covert Gesture:**
-   - In front of the camera on Device 1:
-     - **Phase 1:** Hold up Open Palm -> F.R.I.D.A.Y. says *"Gesture acquired. Open palm confirmed."*
-     - **Phase 2:** Fold Thumb across palm -> F.R.I.D.A.Y. says *"Thumb compression confirmed."*
-     - **Phase 3:** Trap thumb with 4 fingers -> Arc Reactor turns crimson, alarm sounds, F.R.I.D.A.Y. announces *"Critical distress lock confirmed."*
-   - Check Device 2: The phone chimes with the push notification, and the locked incident appears on the tactical dashboard!
-
-5. **Reconstruct Key (2-of-3 Quorum):**
-   - Submit Share 1 (Police) -> Remains locked.
-   - Submit Share 2 (Guardian) -> Quorum reached, footage unlocked in 1.2s!
-   - Click "Section 65B Legal Certificate" to inspect the courtroom-admissible affidavit.
-
-#### Headless Benchmark Audit:
+**Windows PowerShell**
 ```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+```
+
+### 3. Install dependencies
+
+```bash
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+Some machine-learning packages, especially PyTorch, may require an installation command suited to your operating system and CUDA configuration. Check the official PyTorch installation selector if the default dependency installation does not match your hardware.
+
+---
+
+## Run the project
+
+### Integrated EDI application
+
+Start the server from the repository root:
+
+```bash
+python run_server.py
+```
+
+Open the responder dashboard:
+
+```text
+http://localhost:8080/
+```
+
+Open the camera interface:
+
+```text
+http://localhost:8080/camera
+```
+
+For access from another device on the same network, use the host machine's LAN IP address instead of `localhost`. Ensure the host firewall permits the configured port.
+
+### Demo / replay
+
+```bash
 python demo_replay.py
 ```
 
----
+### Standalone course-project demonstrations
 
-## 📊 Quantified System Benchmarks
+```bash
+python run_dm.py
+python run_dsa.py
+```
 
-| Metric | Single-Sensor CCTV | AEGIS-HER Multimodal Fusion | Improvement Factor |
-| :--- | :--- | :--- | :--- |
-| **False-Alarm Rate** | 42.5% | **3.1%** | **92.7% reduction** |
-| **End-to-End Decision Latency** | 240 ms | **33.9 ms** | **7.0x faster** |
-| **Compute Energy Saved** | 0% (Heavy model 24/7) | **70.0%** (Gated execution) | **70% power saved** |
-| **Time to Shamir Key Release**| Manual (Hours) | **1.20 s** (Automated quorum) | Instant |
-| **Courtroom Admissibility** | Uncertified / Contested | **Section 65B Merkle Root** | Mathematical Proof |
+Run each command separately from the repository root.
 
 ---
 
-## 👥 EDI Team Roles & Responsibilities
+## Model preprocessing, training and evaluation
 
-| Subsystem | Member Role | Key Technical Deliverables |
-| :--- | :--- | :--- |
-| **Perception Engine** | **Member 1** | MediaPipe 21-landmark 3-phase FSM, 16 kHz acoustic scream analyzer, motion jerk filter, and Tony Stark targeting canvas overlays. |
-| **Decision & Privacy**| **Member 2** | Multimodal Bayesian late-decision fusion, dancing/sports context filter, Severity Levels 0–3, and ephemeral stalker tracking. |
-| **Vault & Cryptography**| **Member 3** | AES-256-GCM authenticated encryption, Shamir 2-of-3 key sharing over $GF(2^{521}-1)$, SHA-256 Merkle audit ledger, and DPDP bystander blurring. |
-| **Responder & Systems** | **Member 4** | Stark HUD Dashboard (`index.html`), F.R.I.D.A.Y. voice synthesis, multi-device networking, SQLite persistence, and Section 65B affidavit generator. |
+The repository keeps preprocessing and training scripts under `data_preprocessing/`. The project includes separate workflows for audio, video, gesture and suspicious-activity data.
+
+Example entry points:
+
+```bash
+python data_preprocessing/audio_preprocessing.py
+python data_preprocessing/video_preprocessing.py
+python data_preprocessing/gesture_preprocessing.py
+```
+
+Training entry points:
+
+```bash
+python data_preprocessing/train_audio_model.py
+python data_preprocessing/train_video_model.py
+python data_preprocessing/train_gesture_model.py
+python data_preprocessing/train_suspicious_model.py
+```
+
+Evaluation scripts are provided at the repository root:
+
+```bash
+python evaluate_audio_model.py
+python evaluate_video_model.py
+python evaluate_gesture_model.py
+python evaluate_suspicious_model.py
+```
+
+These commands are entry-point references; check each script's arguments and expected dataset/checkpoint paths before running. Dataset files and trained checkpoints may need to be obtained or generated separately. Do not assume that running preprocessing or training is required to launch inference when compatible trained checkpoints are already available.
 
 ---
 
-## 🔒 Legal & Regulatory Adherence
-- **DPDP Act 2023 (Digital Personal Data Protection Act):** Full compliance via 30s volatile RAM buffering, verifiable bystander blurring, and 10-minute rotating cryptographic salt for stalker tracking.
-- **Section 65B Indian Evidence Act:** Guaranteed court admissibility via immutable SHA-256 linear hash chaining, Merkle tree root verification, and digital timestamp commitment.
+## Security and privacy design
+
+- **AES-256-GCM:** authenticated encryption for incident evidence.
+- **Shamir Secret Sharing:** threshold-based 2-of-3 key reconstruction workflow.
+- **SHA-256 integrity ledger:** tamper-evident audit records.
+- **Bystander redaction:** functionality intended to reduce exposure of uninvolved people.
+- **Human review:** model outputs are decision-support signals and should be reviewed by authorized responders.
+
+**Important:** This is an academic software prototype. Security, privacy, legal admissibility, detection accuracy and operational performance must be independently validated before any real-world deployment. A software implementation or generated certificate does not by itself guarantee legal admissibility or compliance with applicable law.
+
+---
+
+## Documentation
+
+For the extended engineering specification, module explanations and implementation details, see [PROJECT_DOCUMENTATION.md](PROJECT_DOCUMENTATION.md).
+
+## Contributing
+
+1. Clone the repository.
+2. Create a branch for your work: `git checkout -b feature/your-feature-name`.
+3. Make focused changes and test the relevant module.
+4. Commit with a clear message.
+5. Push your branch and open a pull request.
+
+## License
+
+No license file is currently specified in this repository. Contact the project maintainers before reusing or distributing the code.
