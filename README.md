@@ -40,46 +40,7 @@ This engineering project is structured into **3 executable modules**, allowing e
 ## 📂 File System & Project Organization
 
 ```text
-aegis-her/
-├── PROJECT_DOCUMENTATION.md    # Master step-by-step documentation & academic guide
-├── README.md                   # Technical deployment manual
-├── config.py                   # Tactical node configuration & network parameters
-├── requirements.txt            # Python dependencies (Zero bloat, standard library first)
-│
-├── run_dm.py                   # [MODULE 1 RUNNER] Standalone DM Course Project
-├── run_dsa.py                  # [MODULE 2 RUNNER] Standalone DSA Course Project
-├── run_server.py               # [MODULE 3 RUNNER] Live Server & Multi-Device API
-├── demo_replay.py              # [MODULE 3 RUNNER] Headless 5-step benchmark audit
-│
-├── aegis/
-│   ├── perception/             # Subsystem 1: Perception Engine
-│   │   ├── bus.py              # In-memory pub-sub event broker
-│   │   ├── video_detector.py   # Spatiotemporal motion energy & chaotic jerk filter
-│   │   ├── audio_detector.py   # 16 kHz acoustic scream formant analyzer
-│   │   └── gesture_fsm.py      # 21-landmark 3-phase Covert Gesture & Duress FSM
-│   │
-│   ├── decision/               # Subsystem 2: Decision, Fusion & Privacy Engine
-│   │   ├── context_filter.py   # False-alarm suppressor for dancing, hugging & sports
-│   │   ├── fusion_engine.py    # Environmental noise-aware multimodal arbitration
-│   │   ├── severity_rules.py   # Hierarchy (Level 0 Benign to Level 3 Critical Assault)
-│   │   └── stalker_tracker.py  # Ephemeral trajectory tracking with 10-min rotating salt
-│   │
-│   ├── vault/                  # Subsystem 3: Security, Vault & Cryptography
-│   │   ├── cipher.py           # AES-256-GCM authenticated encryption (128-bit MAC)
-│   │   ├── shamir.py           # Shamir 2-of-3 threshold scheme over GF(2^521 - 1)
-│   │   ├── merkle_ledger.py    # Court-admissible SHA-256 Merkle chain & Sec 65B
-│   │   └── bystander_blur.py   # Verifiable bystander privacy blurring with proofs
-│   │
-│   └── responder/              # Subsystem 4: Tactical HUD & Responder Core
-│       ├── alerts.py           # Multi-channel push dispatcher (ntfy, Telegram)
-│       ├── database.py         # SQLite relational manager with transaction safety
-│       ├── app.py              # Async HTTP daemon serving REST and HTML endpoints
-│       └── templates/
-│           ├── index.html      # Tony Stark / JARVIS Tactical Responder Dashboard
-│           └── camera.html     # Real-time Edge Webcam Node with Arc Reactor FSM
-│
-├── data/                       # Local persistent data directory
-└── tests/                      # Automated unit test suite (11 unit tests)
+
 ```
 
 ---
