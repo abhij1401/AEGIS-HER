@@ -1,22 +1,3 @@
-"""
-=============================================================================
-AEGIS-HER // MODULE 2: DATA STRUCTURES & ALGORITHMS (DSA) COURSE PROJECT
-=============================================================================
-Scope: Standalone Algorithms & Formal Data Structures Engine
-Target Faculty: Data Structures, Algorithms & Theory of Computation Evaluators
-
-Core Data Structures & Algorithms Implemented:
-  1. Priority-Based Alert System (Binary Max-Heap Priority Queue) -> O(log k)
-  2. Complete Binary Merkle Hash Tree & Cryptographic Audit Proofs -> O(log n)
-  3. Spatial Incident & Patrol Dispatch Network Graph (Dijkstra + BFS) -> O((V+E) log V)
-  4. Deterministic Finite Automaton (3-Phase Covert Gesture FSM) -> O(1)
-  5. Circular Ring Buffer (Streaming Sliding Window Queue) -> O(1)
-  6. Lagrange Polynomial Interpolation over Galois Fields GF(P) -> O(k^2)
-  7. Formal Asymptotic Big-O Complexity Benchmark Table
-
-This module runs 100% INDEPENDENTLY of cameras, AI models, or network servers.
-=============================================================================
-"""
 
 import sys
 import os
@@ -541,3 +522,4 @@ def run_dsa_suite():
 
 if __name__ == "__main__":
     run_dsa_suite()
+
